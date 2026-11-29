@@ -36,6 +36,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="articles/instructions.html">Instructions for BST260 projects, 2026</a></li>
+    <li><a class="dropdown-item" href="articles/proposal.html">Final Project Proposal</a></li>
     <li><a class="dropdown-item" href="articles/stubs.html">Stubs for BST260 projects, 2026</a></li>
   </ul>
 </li>
@@ -53,12 +54,30 @@
 </nav><div class="container template-home">
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
-<div class="page-header"><h1 id="finalproject">finalproject<a class="anchor" aria-label="anchor" href="#finalproject"></a>
+<div class="page-header"><h1 id="bst260-final-project">BST260 Final Project<a class="anchor" aria-label="anchor" href="#bst260-final-project"></a>
 </h1></div>
-<p>Instructions and template for projects for 2026 HSPH BST260</p>
-<p>Your project will be a working GitHub pages site that presents your interpretation of features of public health datasets.</p>
-<p>Please see <a href="https://vjcitn.github.io/bst260project-template/articles/instructions.html" class="external-link">instructions</a> to set up the infrastructure for your project and to learn about available datasets</p>
-<p>Please see <a href="https://vjcitn.github.io/bst260project-template/articles/stubs.html" class="external-link">project suggestion text</a> for some suggestions of how you might proceed with project work on selected datasets. More content will be added to this page in the near future.</p>
+<p><strong>Author:</strong> Qinyu Xu (GitHub: <a href="https://github.com/Qinyu57" class="external-link">Qinyu57</a>) <strong>Course:</strong> BST260, Fall 2026 <strong>Site:</strong> <a href="https://Qinyu57.github.io/finalproject" class="external-link uri">https://Qinyu57.github.io/finalproject</a></p>
+<p>This repository contains my final project for BST260. It has two vignettes, each built around a public CDC dataset.</p>
+<div class="section level2">
+<h2 id="vignette-1-cdc-waterborne-disease-outbreaks-waterborne">Vignette 1: CDC waterborne disease outbreaks (<code>waterborne</code>)<a class="anchor" aria-label="anchor" href="#vignette-1-cdc-waterborne-disease-outbreaks-waterborne"></a>
+</h2>
+<ul>
+<li>
+<strong>Data:</strong> 66,713 CDC enteric disease outbreak records from 1971 onward, restricted to drinking-water outbreaks (N = 1,175 in the main analysis).</li>
+<li>
+<strong>Methods:</strong> Data cleaning, descriptive statistics, plots, and a regression of illnesses on water type, adjusted for year, season and US Census region (log scale or negative binomial).</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="vignette-2-cdc-firearm-mortality-cdcfiremort">Vignette 2: CDC firearm mortality (<code>cdcfiremort</code>)<a class="anchor" aria-label="anchor" href="#vignette-2-cdc-firearm-mortality-cdcfiremort"></a>
+</h2>
+<ul>
+<li>
+<strong>Data:</strong> State-level death rates for the 50 states and DC in 2005 and 2014–2024 (612 state-year rows).</li>
+<li>
+<strong>Methods:</strong> Descriptive statistics, a regression of log death rate on region and year with state-clustered standard errors. Sensitivity analyses use population weighting and drop 2005.</li>
+</ul>
+</div>
 </div>
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
