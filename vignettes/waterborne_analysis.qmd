@@ -1,0 +1,323 @@
+---
+title: "Vignette 1: CDC Waterborne Disease Outbreaks"
+subtitle: "Water system type and the number of illnesses per drinking-water outbreak"
+format:
+  html:
+    toc: true
+    code-fold: show
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+---
+
+## Research question
+
+Motivated by Craun et al. (2010), I ask: **how does the type of water system involved in a drinking-water outbreak (community vs. individual/private vs. other) relate to the number of people who become ill per outbreak?**
+
+| Element | Plan |
+|---------------------|---------------------------------------------------|
+| Unit of analysis | One reported outbreak (one record) |
+| Population | `primary_mode == "Water"`, then `water_exposure == "Drinking water"` exactly |
+| Exposure | `water_type` (reference = Community) |
+| Outcome | `illnesses`, a right-skewed count |
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(lubridate)
+library(MASS)      # glm.nb
+library(broom)
+library(knitr)
+
+# MASS masks dplyr::select, restore it
+select <- dplyr::select
+theme_set(theme_minimal(base_size = 12))
+```
+
+## Step 1. Load data and tidy
+
+The raw data are a list of text records whose fields vary from record to record.
+The data are loaded from `../data/waterborne.rda` (this file lives in `finalproject/vignettes/`).
+
+```{r}
+#| label: load-data
+# The .qmd sits in `finalproject/vignettes/`, so go up one level to reach `data/`
+loaded <- load("../data/waterborne.rda")
+if (!exists("waterborne")) waterborne <- get(loaded[1])  # in case the object has another name
+
+# Convert a list of records (variable fields) to a tidy tibble of text columns
+to_chr <- function(x) {
+  if (is.null(x) || length(x) == 0) NA_character_
+  else paste(unlist(x), collapse = ";")
+}
+
+if (is.data.frame(waterborne)) {
+  raw_df <- as_tibble(waterborne) |> mutate(across(everything(), as.character))
+} else {
+  raw_df <- map_dfr(waterborne, \(rec) as_tibble(map(rec, to_chr)))
+}
+
+raw_df <- raw_df |>
+  mutate(across(where(is.character), \(x) na_if(str_squish(x), "")))
+
+glimpse(raw_df)
+```
+
+```{r}
+#| label: types
+all_df <- raw_df |>
+  mutate(
+    illnesses = suppressWarnings(as.numeric(illnesses)),
+    year      = as.integer(year),
+    month     = suppressWarnings(as.integer(month)),
+    Date      = make_date(year, coalesce(month, 1L), 1L)
+  )
+
+cat("Total records:", nrow(all_df), "\n")
+```
+
+### Cohort selection
+
+```{r}
+#| label: filter
+water_df <- all_df |> filter(primary_mode == "Water")
+drink_df <- water_df |> filter(water_exposure == "Drinking water")
+
+tibble(
+  step = c("All records", "primary_mode == Water", "water_exposure == Drinking water"),
+  n    = c(nrow(all_df), nrow(water_df), nrow(drink_df))
+) |> kable(caption = "Sample flow")
+```
+
+### Recode `water_type` and Census region
+
+```{r}
+#| label: recode
+# Region lookup (Census regions); multistate/territories -> NA
+region_lookup <- tibble(
+  state  = state.name,
+  region = as.character(state.region)
+) |>
+  mutate(region = recode(region, "North Central" = "Midwest")) |>
+  bind_rows(tibble(state = "District of Columbia", region = "South"))
+
+classify_type <- function(x) {
+  case_when(
+    is.na(x)                                                    ~ NA_character_,
+    str_detect(x, ";")                                          ~ "Multiple",
+    str_detect(x, regex("^unknown", ignore_case = TRUE))        ~ "Unknown",
+    str_detect(x, regex("^community", ignore_case = TRUE))      ~ "Community",
+    str_detect(x, regex("individual|private", ignore_case = TRUE)) ~ "Individual/Private",
+    str_detect(x, regex("non-?community|transient", ignore_case = TRUE)) ~ "Non-community public",
+    TRUE                                                        ~ "Other"  # Other, bottled, bulk water
+  )
+}
+
+drink_df <- drink_df |>
+  mutate(water_type_raw = classify_type(water_type)) |>
+  left_join(region_lookup, by = "state")
+
+drink_df |>
+  count(water_type_raw, name = "n") |>
+  kable(caption = "Raw water-type coding within drinking-water outbreaks")
+
+cat("Records with no Census region (multistate/territory/other):",
+    sum(is.na(drink_df$region)), "\n")
+```
+
+```{r}
+#| label: analysis-sets
+lv <- c("Community", "Individual/Private", "Non-community public", "Other")
+
+# Primary analysis: drop Unknown, Multiple, NA
+primary_df <- drink_df |>
+  filter(water_type_raw %in% lv) |>
+  mutate(water_type = factor(water_type_raw, levels = lv))
+
+# Sensitivity: keep Unknown as its own level, Multiple -> Other
+sens_df <- drink_df |>
+  filter(!is.na(water_type_raw)) |>
+  mutate(
+    water_type = case_when(
+      water_type_raw == "Multiple" ~ "Other",
+      TRUE ~ water_type_raw
+    ),
+    water_type = factor(water_type, levels = c(lv, "Unknown"))
+  )
+
+cat("Primary analysis N =", nrow(primary_df), "\n")
+cat("Sensitivity analysis N =", nrow(sens_df), "\n")
+cat("Primary records with missing illnesses:", sum(is.na(primary_df$illnesses)), "\n")
+```
+
+## Step 2. Descriptive statistics
+
+```{r}
+#| label: desc-type
+primary_df |>
+  group_by(water_type) |>
+  summarise(
+    outbreaks = n(),
+    total_ill = sum(illnesses, na.rm = TRUE),
+    median    = median(illnesses, na.rm = TRUE),
+    IQR       = IQR(illnesses, na.rm = TRUE),
+    mean      = round(mean(illnesses, na.rm = TRUE), 1),
+    max       = max(illnesses, na.rm = TRUE),
+    .groups   = "drop"
+  ) |>
+  kable(caption = "Outbreaks and illnesses by water type")
+```
+
+```{r}
+#| label: desc-year-region
+primary_df |>
+  mutate(decade = paste0(floor(year / 10) * 10, "s")) |>
+  count(decade, water_type) |>
+  pivot_wider(names_from = water_type, values_from = n, values_fill = 0) |>
+  kable(caption = "Outbreaks by decade and water type")
+
+primary_df |>
+  count(region = coalesce(region, "Unmapped"), water_type) |>
+  pivot_wider(names_from = water_type, values_from = n, values_fill = 0) |>
+  kable(caption = "Outbreaks by Census region and water type")
+```
+
+```{r}
+#| label: desc-illnesses
+summary(primary_df$illnesses)
+quantile(primary_df$illnesses, c(.5, .75, .9, .95, .99), na.rm = TRUE)
+
+ggplot(primary_df, aes(illnesses)) +
+  geom_histogram(bins = 40, fill = "steelblue", colour = "white") +
+  scale_x_log10() +
+  labs(x = "Number ill (log10 scale)", y = "Outbreaks",
+       title = "Distribution of illnesses per outbreak")
+```
+
+## Step 3. Visualization
+
+### Time trends
+
+```{r}
+#| label: trend
+primary_df |>
+  count(year, water_type) |>
+  ggplot(aes(year, n, colour = water_type)) +
+  geom_line(linewidth = 0.8) +
+  labs(x = "Year", y = "Reported outbreaks", colour = "Water type",
+       title = "Reported drinking-water outbreaks over time")
+
+primary_df |>
+  group_by(year, water_type) |>
+  summarise(median_ill = median(illnesses, na.rm = TRUE), .groups = "drop") |>
+  ggplot(aes(year, median_ill, colour = water_type)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(se = FALSE, method = "loess", span = 0.8) +
+  scale_y_log10() +
+  labs(x = "Year", y = "Median number ill (log10)", colour = "Water type",
+       title = "Median illnesses per outbreak over time")
+```
+
+### Illnesses by water type
+
+```{r}
+#| label: boxplot
+primary_df |>
+  filter(!is.na(illnesses), illnesses > 0) |>
+  ggplot(aes(water_type, illnesses, fill = water_type)) +
+  geom_boxplot(show.legend = FALSE, outlier.alpha = 0.4) +
+  scale_y_log10() +
+  labs(x = NULL, y = "Number ill (log10 scale)",
+       title = "Illnesses per outbreak by water system type")
+```
+
+## Step 4. Regression of illnesses on water type
+
+Because `illnesses` is a right-skewed count, I fit (a) a negative binomial model and (b) a linear model on the log scale (outbreaks with zero illnesses are dropped from the log model). Community systems are the reference.
+
+```{r}
+#| label: models
+model_df <- primary_df |> filter(!is.na(illnesses))
+
+# (a) Negative binomial: unadjusted
+nb1 <- glm.nb(illnesses ~ water_type, data = model_df)
+
+# (b) Log-linear model
+lm_log <- lm(log(illnesses) ~ water_type, data = filter(model_df, illnesses > 0))
+
+# (c) Region- and time-adjusted negative binomial (records with a mapped region)
+adj_df <- model_df |> filter(!is.na(region))
+nb2 <- glm.nb(illnesses ~ water_type + region + I((year - 2000) / 10), data = adj_df)
+
+tidy_irr <- function(m) {
+  tidy(m, conf.int = TRUE, exponentiate = TRUE) |>
+    mutate(across(where(is.numeric), \(x) round(x, 3)))
+}
+```
+
+```{r}
+#| label: nb-unadj
+tidy_irr(nb1) |> kable(caption = "Negative binomial (unadjusted): ratio of mean illnesses vs. Community")
+```
+
+```{r}
+#| label: nb-adj
+tidy_irr(nb2) |> kable(caption = "Negative binomial adjusted for region and year")
+```
+
+```{r}
+#| label: lm-log
+tidy_irr(lm_log) |> kable(caption = "Log-linear model: ratio of geometric mean illnesses vs. Community")
+```
+
+### Model comparison and diagnostics
+
+```{r}
+#| label: diag
+cat("Records dropped from region-adjusted model:",
+    nrow(model_df) - nrow(adj_df), "\n")
+cat("NB theta (unadjusted):", round(nb1$theta, 3), "\n")
+
+AIC(nb1)
+
+par(mfrow = c(1, 2))
+plot(lm_log, which = 1:2)
+```
+
+### Coefficient plot
+
+```{r}
+#| label: coefplot
+bind_rows(
+  tidy(nb1, conf.int = TRUE, exponentiate = TRUE) |> mutate(model = "Unadjusted"),
+  tidy(nb2, conf.int = TRUE, exponentiate = TRUE) |> mutate(model = "Adjusted")
+) |>
+  filter(str_detect(term, "water_type")) |>
+  mutate(term = str_remove(term, "water_type")) |>
+  ggplot(aes(estimate, term, colour = model)) +
+  geom_vline(xintercept = 1, linetype = 2) +
+  geom_pointrange(aes(xmin = conf.low, xmax = conf.high),
+                  position = position_dodge(width = 0.5)) +
+  scale_x_log10() +
+  labs(x = "Ratio of mean illnesses vs. Community (log scale)", y = NULL,
+       title = "Association between water type and illnesses per outbreak")
+```
+
+### Sensitivity analysis
+
+Keeps "Unknown" as its own level and assigns multi-type records to "Other".
+
+```{r}
+#| label: sensitivity
+nb_sens <- glm.nb(illnesses ~ water_type, data = filter(sens_df, !is.na(illnesses)))
+tidy_irr(nb_sens) |> kable(caption = "Sensitivity analysis: negative binomial")
+```
+
+## Limitations
+
+These are *reported* outbreaks, not all outbreaks that occurred, and reporting practices differ by water system type, state and era. Outbreaks with unknown or multiple water types are excluded from the primary analysis, and the associations are observational.
+
+## Reference
+
+Craun, G. F., et al. (2010). Causes of outbreaks associated with drinking water in the United States from 1971 to 2006. *Clinical Microbiology Reviews*.
