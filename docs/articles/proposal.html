@@ -72,7 +72,7 @@
     <p><strong>To:</strong> BST260 Teaching Team, Fall 2026 <strong>From:</strong> Qinyu57 <strong>Repository:</strong> <code>https://github.com/Qinyu57/finalproject</code> <strong>Site:</strong> <code>https://Qinyu57.github.io/finalproject</code></p>
 <section class="section level2"><h2 id="vignette-1-cdc-waterborne-disease-outbreaks-waterborne">Vignette 1: CDC waterborne disease outbreaks (<code>waterborne</code>)<a class="anchor" aria-label="anchor" href="#vignette-1-cdc-waterborne-disease-outbreaks-waterborne"></a>
 </h2>
-<p><strong>Research question:</strong> How does the type of water system involved in a drinking-water outbreak (community vs. individual/private vs. other) relate to the number of people who become ill per outbreak?</p>
+<p><strong>Research question:</strong> Motivated by <span class="citation" data-cites="craun_causes_2010">(<a href="#ref-craun_causes_2010" role="doc-biblioref">Craun et al. 2010</a>)</span>, I want to explore how does the type of water system involved in a drinking-water outbreak (community vs. individual/private vs. other) relate to the number of people who become ill per outbreak.</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -116,7 +116,7 @@
 </ol>
 <hr></section><section class="section level2"><h2 id="vignette-2-cdc-firearm-mortality-cdcfiremort">Vignette 2: CDC firearm mortality (<code>cdcfiremort</code>)<a class="anchor" aria-label="anchor" href="#vignette-2-cdc-firearm-mortality-cdcfiremort"></a>
 </h2>
-<p><strong>Research question:</strong> How does US Census region relate to the state-level firearm death rate?</p>
+<p><strong>Research question:</strong> How does US Census region relate to the state-level firearm death rate? This is motivated by <span class="citation" data-cites="degli_esposti_county-level_2022">(<a href="#ref-degli_esposti_county-level_2022" role="doc-biblioref">Degli Esposti et al. 2022</a>)</span>.</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -158,7 +158,17 @@
 <li>Fit a regression of log <code>Death.Rate</code> on region and year, with state-clustered standard errors.</li>
 <li>Run sensitivity analyses: population weighting, and excluding 2005 (the only year before 2014).</li>
 </ol>
-<hr></section><script id="quarto-html-after-body" type="application/javascript">
+<hr>
+<p>I used Claude to help me figure out the data structure for both datasets, as well as polishing the lauguages used in the proposal.</p>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-craun_causes_2010" class="csl-entry" role="listitem">
+Craun, Gunther F., Joan M. Brunkard, Jonathan S. Yoder, et al. 2010. <span>“Causes of Outbreaks Associated with Drinking Water in the <span>United</span> <span>States</span> from 1971 to 2006.”</span> <em>Clinical Microbiology Reviews</em> (United States) 23 (3): 507–28. <a href="https://doi.org/10.1128/CMR.00077-09" class="external-link">https://doi.org/10.1128/CMR.00077-09</a>.
+</div>
+<div id="ref-degli_esposti_county-level_2022" class="csl-entry" role="listitem">
+Degli Esposti, Michelle, Jason Gravel, Elinore J. Kaufman, M. Kit Delgado, Therese S. Richmond, and Douglas J. Wiebe. 2022. <span>“County-<span>Level</span> <span>Variation</span> in <span>Changes</span> in <span>Firearm</span> <span>Mortality</span> <span>Rates</span> <span>Across</span> the <span>US</span>, 1989 to 1993 Vs 2015 to 2019.”</span> <em>JAMA Network Open</em> (United States) 5 (6): e2215557. <a href="https://doi.org/10.1001/jamanetworkopen.2022.15557" class="external-link">https://doi.org/10.1001/jamanetworkopen.2022.15557</a>.
+</div>
+</div>
+</section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);

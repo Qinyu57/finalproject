@@ -2,6 +2,7 @@
 title: "Final Project Proposal"
 author: "Qinyu Xu (GitHub: Qinyu57)"
 date: "2026-11-18"
+bibliography: ref.bib
 format:
   html:
     toc: true
@@ -15,7 +16,7 @@ vignette: >
 
 # Vignette 1: CDC waterborne disease outbreaks (`waterborne`)
 
-**Research question:** How does the type of water system involved in a drinking-water outbreak (community vs. individual/private vs. other) relate to the number of people who become ill per outbreak?
+**Research question:** Motivated by [@craun_causes_2010], I want to explore how does the type of water system involved in a drinking-water outbreak (community vs. individual/private vs. other) relate to the number of people who become ill per outbreak.
 
 | Element | Plan |
 |------------------------------------|------------------------------------|
@@ -36,7 +37,7 @@ vignette: >
 
 # Vignette 2: CDC firearm mortality (`cdcfiremort`)
 
-**Research question:** How does US Census region relate to the state-level firearm death rate?
+**Research question:** How does US Census region relate to the state-level firearm death rate? This is motivated by [@degli_esposti_county-level_2022].
 
 | Element | Plan |
 |------------------------------------|------------------------------------|

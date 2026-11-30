@@ -6,9 +6,11 @@
 
 ## Vignette 1: CDC waterborne disease outbreaks (`waterborne`)
 
-**Research question:** How does the type of water system involved in a
-drinking-water outbreak (community vs. individual/private vs. other)
-relate to the number of people who become ill per outbreak?
+**Research question:** Motivated by ([Craun et al.
+2010](#ref-craun_causes_2010)), I want to explore how does the type of
+water system involved in a drinking-water outbreak (community
+vs. individual/private vs. other) relate to the number of people who
+become ill per outbreak.
 
 | Element | Plan |
 |----|----|
@@ -34,7 +36,8 @@ relate to the number of people who become ill per outbreak?
 ## Vignette 2: CDC firearm mortality (`cdcfiremort`)
 
 **Research question:** How does US Census region relate to the
-state-level firearm death rate?
+state-level firearm death rate? This is motivated by ([Degli Esposti et
+al. 2022](#ref-degli_esposti_county-level_2022)).
 
 | Element | Plan |
 |----|----|
@@ -55,3 +58,17 @@ state-level firearm death rate?
     (the only year before 2014).
 
 ------------------------------------------------------------------------
+
+I used Claude to help me figure out the data structure for both
+datasets, as well as polishing the lauguages used in the proposal.
+
+Craun, Gunther F., Joan M. Brunkard, Jonathan S. Yoder, et al. 2010.
+“Causes of Outbreaks Associated with Drinking Water in the United States
+from 1971 to 2006.” *Clinical Microbiology Reviews* (United States) 23
+(3): 507–28. <https://doi.org/10.1128/CMR.00077-09>.
+
+Degli Esposti, Michelle, Jason Gravel, Elinore J. Kaufman, M. Kit
+Delgado, Therese S. Richmond, and Douglas J. Wiebe. 2022. “County-Level
+Variation in Changes in Firearm Mortality Rates Across the US, 1989 to
+1993 Vs 2015 to 2019.” *JAMA Network Open* (United States) 5 (6):
+e2215557. <https://doi.org/10.1001/jamanetworkopen.2022.15557>.
