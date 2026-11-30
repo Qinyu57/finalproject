@@ -62,6 +62,8 @@ al. 2022](#ref-degli_esposti_county-level_2022)).
 I used Claude to help me figure out the data structure for both
 datasets, as well as polishing the lauguages used in the proposal.
 
+## References
+
 Craun, Gunther F., Joan M. Brunkard, Jonathan S. Yoder, et al. 2010.
 “Causes of Outbreaks Associated with Drinking Water in the United States
 from 1971 to 2006.” *Clinical Microbiology Reviews* (United States) 23
