@@ -2,10 +2,10 @@
 
 ## Research question
 
-Motivated by ([Craun et al. 2010](#ref-craun_causes_2010)), I ask: **how
-does the type of water system involved in a drinking-water outbreak
-(community vs. individual/private vs. other) relate to the number of
-people who become ill per outbreak?**
+Motivated by ([Craun et al. 2010](#ref-craun_causes_2010)), I want to
+explore **how does the type of water system involved in a drinking-water
+outbreak (community vs. individual/private vs. other) relate to the
+number of people who become ill per outbreak?**
 
 The unit of analysis is one reported outbreak. I restrict the data to
 outbreaks whose primary transmission mode is water and whose exposure is

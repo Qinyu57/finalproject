@@ -1,19 +1,19 @@
 ---
 title: "Vignette 2: CDC Firearm Mortality"
 subtitle: "US Census region and the state-level firearm death rate"
+bibliography: ref.bib
 format:
   html:
     toc: true
-    code-fold: show
-    embed-resources: true
-execute:
-  warning: false
-  message: false
+vignette: >
+  %\VignetteIndexEntry{Vignette 2: CDC Firearm Mortality}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
 ---
 
 ## Research question
 
-Motivated by Degli Esposti et al. (2022), I ask: **how does US Census region relate to the state-level firearm death rate?**
+Motivated by [@degli_esposti_county-level_2022], the research question that I want to explore is **how does US Census region relate to the state-level firearm death rate?**
 
 The unit of analysis is a state-year. The exposure is Census region (Northeast, Midwest, South, West), with Northeast as the reference. The outcome is `Death.Rate`, the annual firearm death rate per 100,000 people, which I analyze on the log scale so that coefficients can be read as percentage differences in the rate.
 
@@ -295,4 +295,3 @@ Region is a coarse grouping, and there is a lot of variation between states insi
 
 ## Reference
 
-Degli Esposti, M., et al. (2022). County-level firearm mortality in the United States.

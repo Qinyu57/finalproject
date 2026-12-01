@@ -2,8 +2,10 @@
 
 ## Research question
 
-Motivated by Degli Esposti et al. (2022), I ask: **how does US Census
-region relate to the state-level firearm death rate?**
+Motivated by ([Degli Esposti et al.
+2022](#ref-degli_esposti_county-level_2022)), the research question that
+I want to explore is **how does US Census region relate to the
+state-level firearm death rate?**
 
 The unit of analysis is a state-year. The exposure is Census region
 (Northeast, Midwest, South, West), with Northeast as the reference. The
@@ -15,13 +17,38 @@ We start by loading the packages. `sandwich` and `lmtest` give standard
 errors that are clustered by state, because the same state appears in
 many years and its rates are not independent.
 
-Code
-
 ``` r
 
 library(tidyverse)
+```
+
+    ── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
+    ✔ dplyr     1.2.1     ✔ readr     2.2.0
+    ✔ forcats   1.0.1     ✔ stringr   1.6.0
+    ✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+    ✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+    ✔ purrr     1.2.2
+    ── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
+    ✖ dplyr::filter() masks stats::filter()
+    ✖ dplyr::lag()    masks stats::lag()
+    ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+
+``` r
+
 library(sandwich)  # clustered variance estimators
 library(lmtest)    # coeftest, coefci
+```
+
+    Loading required package: zoo
+
+    Attaching package: 'zoo'
+
+    The following objects are masked from 'package:base':
+
+        as.Date, as.Date.numeric
+
+``` r
+
 library(broom)
 library(knitr)
 
@@ -35,8 +62,6 @@ theme_set(theme_minimal(base_size = 12))
 The data come from CDC firearm mortality statistics by state
 (WONDER-style state tables). The file is loaded from the `data` folder
 of the project, one level above this `vignettes` folder.
-
-Code
 
 ``` r
 
@@ -65,8 +90,6 @@ output lists every variable and its type. The year variable may be named
 `Year` or `YEAR` depending on the export, so the next chunk finds it by
 name and renames it to `Year`. I also make sure the rate and death count
 are numeric.
-
-Code
 
 ``` r
 
@@ -122,8 +145,6 @@ DC is assigned to the South. Any `Location` that cannot be matched, for
 example a national summary row, gets `NA` and is reported rather than
 silently dropped.
 
-Code
-
 ``` r
 
 region_lookup <- tibble(
@@ -159,8 +180,6 @@ table above shows how many states fall in each region; the South
 includes DC. These regions are the exposure for all models below. For
 the analysis I keep only rows with a region.
 
-Code
-
 ``` r
 
 model_df <- fire_df |> filter(!is.na(region))
@@ -171,8 +190,6 @@ model_df <- fire_df |> filter(!is.na(region))
 I first summarize the rate in each region across all state-years.
 Because states are the real units, I also count how many states each
 region has.
-
-Code
 
 ``` r
 
@@ -201,8 +218,6 @@ kable(region_summary, caption = "Firearm death rate per 100,000 by Census region
 Firearm death rate per 100,000 by Census region (all state-years)
 {.table .caption-top}
 
-Code
-
 ``` r
 
 hi_region <- region_summary$region[which.max(region_summary$mean)]
@@ -216,8 +231,6 @@ differ from one another inside the same region, which is important
 context for interpreting regional averages.
 
 Next I look at how the rate changes over time, overall and by region.
-
-Code
 
 ``` r
 
@@ -243,8 +256,6 @@ model_df |>
 | 2024 |     51 |     14.61 |
 
 Average state firearm death rate by year {.table .caption-top}
-
-Code
 
 ``` r
 
@@ -286,8 +297,6 @@ The boxplot compares the distribution of state-year rates across
 regions. Each point is a state-year, so each state contributes several
 points, and the y-axis is on a log scale to match the model.
 
-Code
-
 ``` r
 
 ggplot(model_df, aes(region, Death.Rate, fill = region)) +
@@ -313,8 +322,6 @@ year coefficient is the average annual change over the observed period.
 Because each state contributes several rows, ordinary standard errors
 would be too small. I therefore use cluster-robust standard errors,
 clustered by state.
-
-Code
 
 ``` r
 
@@ -351,8 +358,6 @@ main_tab |>
 
 Rate ratios vs. Northeast (state-clustered SEs) {.table .caption-top}
 
-Code
-
 ``` r
 
 # Helpers for the text below
@@ -386,8 +391,6 @@ state rate changed by about +2% for each additional year.
 The chunk below shows the same region effects in a plot, which makes it
 easier to compare the regions.
 
-Code
-
 ``` r
 
 main_tab |>
@@ -413,8 +416,6 @@ number of state-years.
 I also check the model’s fit and residuals. The chunk prints the
 R-squared and number of clusters and draws the standard residual plots.
 
-Code
-
 ``` r
 
 cat("R-squared:", round(summary(m_main)$r.squared, 3), "\n")
@@ -422,16 +423,12 @@ cat("R-squared:", round(summary(m_main)$r.squared, 3), "\n")
 
     R-squared: 0.451 
 
-Code
-
 ``` r
 
 cat("Number of state clusters:", n_distinct(model_df$Location), "\n")
 ```
 
     Number of state clusters: 51 
-
-Code
 
 ``` r
 
@@ -460,8 +457,6 @@ I check whether the main result depends on two choices:
 2.  **Excluding 2005.** 2005 is the only year before 2014, and it is
     separated from the others by an eight-year gap, so I drop it and
     refit the model.
-
-Code
 
 ``` r
 
@@ -541,5 +536,8 @@ somewhat too small.
 
 ## Reference
 
-Degli Esposti, M., et al. (2022). County-level firearm mortality in the
-United States.
+Degli Esposti, Michelle, Jason Gravel, Elinore J. Kaufman, M. Kit
+Delgado, Therese S. Richmond, and Douglas J. Wiebe. 2022. “County-Level
+Variation in Changes in Firearm Mortality Rates Across the US, 1989 to
+1993 Vs 2015 to 2019.” *JAMA Network Open* (United States) 5 (6):
+e2215557. <https://doi.org/10.1001/jamanetworkopen.2022.15557>.
