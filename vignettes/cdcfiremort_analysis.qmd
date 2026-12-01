@@ -1,0 +1,298 @@
+---
+title: "Vignette 2: CDC Firearm Mortality"
+subtitle: "US Census region and the state-level firearm death rate"
+format:
+  html:
+    toc: true
+    code-fold: show
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+---
+
+## Research question
+
+Motivated by Degli Esposti et al. (2022), I ask: **how does US Census region relate to the state-level firearm death rate?**
+
+The unit of analysis is a state-year. The exposure is Census region (Northeast, Midwest, South, West), with Northeast as the reference. The outcome is `Death.Rate`, the annual firearm death rate per 100,000 people, which I analyze on the log scale so that coefficients can be read as percentage differences in the rate.
+
+We start by loading the packages. `sandwich` and `lmtest` give standard errors that are clustered by state, because the same state appears in many years and its rates are not independent.
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(sandwich)  # clustered variance estimators
+library(lmtest)    # coeftest, coefci
+library(broom)
+library(knitr)
+
+theme_set(theme_minimal(base_size = 12))
+```
+
+## Step 1. Data provenance and descriptive statistics
+
+### Load the data
+
+The data come from CDC firearm mortality statistics by state (WONDER-style state tables). The file is loaded from the `data` folder of the project, one level above this `vignettes` folder.
+
+```{r}
+#| label: load-data
+# Rendering runs from `finalproject/vignettes/` (so the data are in `../data/`), while running a chunk
+# interactively in RStudio runs from the project root (so they are in `data/`). Use whichever exists.
+data_path <- c("../data/cdcfiremort.rda", "data/cdcfiremort.rda")
+data_path <- data_path[file.exists(data_path)][1]
+if (is.na(data_path)) stop("Cannot find the .rda file. Working directory is: ", getwd())
+loaded <- load(data_path)
+if (!exists("cdcfiremort")) cdcfiremort <- get(loaded[1])  # in case the object has another name
+
+raw_df <- as_tibble(cdcfiremort)
+glimpse(raw_df)
+```
+
+The `glimpse()` output lists every variable and its type. The year variable may be named `Year` or `YEAR` depending on the export, so the next chunk finds it by name and renames it to `Year`. I also make sure the rate and death count are numeric.
+
+```{r}
+#| label: clean
+year_col <- names(raw_df)[str_detect(names(raw_df), regex("^year$", ignore_case = TRUE))][1]
+stopifnot(!is.na(year_col))   # stop with a clear error if no year column exists
+
+fire_df <- raw_df |>
+  rename(Year = all_of(year_col)) |>
+  mutate(
+    Year       = as.integer(as.character(Year)),
+    Death.Rate = as.numeric(Death.Rate),
+    Deaths.    = as.numeric(Deaths.),
+    Location   = str_squish(as.character(Location))
+  )
+
+prov <- tibble(
+  item  = c("Rows", "Distinct locations", "Years present", "Missing Death.Rate", "Missing Deaths.", "Smallest Death.Rate"),
+  value = c(nrow(fire_df),
+            n_distinct(fire_df$Location),
+            paste(sort(unique(fire_df$Year)), collapse = ", "),
+            sum(is.na(fire_df$Death.Rate)),
+            sum(is.na(fire_df$Deaths.)),
+            min(fire_df$Death.Rate, na.rm = TRUE))
+)
+kable(prov, caption = "Data provenance check")
+```
+
+The table confirms the structure described in the proposal: **`r nrow(fire_df)`** state-year rows, **`r n_distinct(fire_df$Location)`** distinct locations, and the years listed above (2005 and then 2014 onward; 2006 to 2013 are not in the file). It also shows that `Death.Rate` and `Deaths.` have no missing values, and that the smallest rate is positive, so the log transformation is safe. The proposal notes that `Death.Rate` is likely age-adjusted, but this should be confirmed in the CDC source documentation before the final write-up.
+
+### Derive Census region
+
+Census region is not in the raw data, so I build it from the state name. R's built-in `state.name` and `state.region` objects give the region of each of the 50 states, "North Central" is the old name for Midwest, and DC is assigned to the South. Any `Location` that cannot be matched, for example a national summary row, gets `NA` and is reported rather than silently dropped.
+
+```{r}
+#| label: region
+region_lookup <- tibble(
+  Location = c(state.name, "District of Columbia"),
+  region   = c(as.character(state.region), "South")
+) |>
+  mutate(region = recode(region, "North Central" = "Midwest"))
+
+fire_df <- fire_df |>
+  left_join(region_lookup, by = "Location") |>
+  mutate(region = factor(region, levels = c("Northeast", "Midwest", "South", "West")))
+
+unmatched <- fire_df |> filter(is.na(region)) |> distinct(Location)
+n_unmatched_rows <- sum(is.na(fire_df$region))
+
+fire_df |>
+  distinct(Location, region) |>
+  count(region, name = "locations") |>
+  kable(caption = "Number of locations per Census region")
+```
+
+There are `r n_unmatched_rows` rows whose location could not be matched to a region`r if (nrow(unmatched) > 0) paste0(" (", paste(unmatched$Location, collapse = ", "), ")") else ""`. The table above shows how many states fall in each region; the South includes DC. These regions are the exposure for all models below. For the analysis I keep only rows with a region.
+
+```{r}
+#| label: analysis-set
+model_df <- fire_df |> filter(!is.na(region))
+```
+
+### Rates by region
+
+I first summarize the rate in each region across all state-years. Because states are the real units, I also count how many states each region has.
+
+```{r}
+#| label: desc-region
+region_summary <- model_df |>
+  group_by(region) |>
+  summarise(
+    states      = n_distinct(Location),
+    state_years = n(),
+    mean        = round(mean(Death.Rate), 2),
+    median      = round(median(Death.Rate), 2),
+    sd          = round(sd(Death.Rate), 2),
+    min         = round(min(Death.Rate), 2),
+    max         = round(max(Death.Rate), 2),
+    .groups     = "drop"
+  )
+kable(region_summary, caption = "Firearm death rate per 100,000 by Census region (all state-years)")
+
+hi_region <- region_summary$region[which.max(region_summary$mean)]
+lo_region <- region_summary$region[which.min(region_summary$mean)]
+```
+
+The **`r hi_region`** has the highest average firearm death rate (`r region_summary$mean[region_summary$region == hi_region]` per 100,000) and the **`r lo_region`** has the lowest (`r region_summary$mean[region_summary$region == lo_region]` per 100,000). The standard deviation and range within each region show how much states differ from one another inside the same region, which is important context for interpreting regional averages.
+
+Next I look at how the rate changes over time, overall and by region.
+
+```{r}
+#| label: desc-year
+model_df |>
+  group_by(Year) |>
+  summarise(states = n(), mean_rate = round(mean(Death.Rate), 2), .groups = "drop") |>
+  kable(caption = "Average state firearm death rate by year")
+
+model_df |>
+  group_by(Year, region) |>
+  summarise(mean_rate = round(mean(Death.Rate), 2), .groups = "drop") |>
+  pivot_wider(names_from = region, values_from = mean_rate) |>
+  kable(caption = "Average state firearm death rate by year and region")
+```
+
+The first table shows the unweighted average across states for each year, and the second splits it by region. These tables show whether regions keep the same order over time and whether there is a general upward or downward trend. Note that the data jump from 2005 to 2014, so a straight-line time trend must be interpreted carefully, which is why 2005 is dropped in one of the sensitivity analyses.
+
+## Step 2. Visualization
+
+The boxplot compares the distribution of state-year rates across regions. Each point is a state-year, so each state contributes several points, and the y-axis is on a log scale to match the model.
+
+```{r}
+#| label: boxplot
+ggplot(model_df, aes(region, Death.Rate, fill = region)) +
+  geom_boxplot(show.legend = FALSE, outlier.alpha = 0.5) +
+  scale_y_log10() +
+  labs(x = NULL, y = "Firearm deaths per 100,000 (log10 scale)",
+       title = "State firearm death rates by Census region")
+```
+
+Each box covers the middle 50% of state-years and the line inside is the median. Boxes that sit higher mean a higher typical rate. Overlap between boxes means that some states in different regions have similar rates, so the regional differences are differences in averages, not a clean separation between regions.
+
+## Step 3. Regression of log death rate on region and year
+
+I fit a linear model of `log(Death.Rate)` on region and year, with Northeast as the reference region. Year is entered as a number, so the year coefficient is the average annual change over the observed period. Because each state contributes several rows, ordinary standard errors would be too small. I therefore use cluster-robust standard errors, clustered by state.
+
+```{r}
+#| label: model
+m_main <- lm(log(Death.Rate) ~ region + Year, data = model_df)
+
+# Table with state-clustered SEs; estimates are exponentiated (ratios of rates)
+cluster_tab <- function(m, dat) {
+  vc <- vcovCL(m, cluster = dat$Location)
+  ct <- coeftest(m, vcov. = vc)
+  ci <- coefci(m, vcov. = vc)
+  tibble(
+    term      = rownames(ct),
+    estimate  = exp(ct[, 1]),
+    conf.low  = exp(ci[, 1]),
+    conf.high = exp(ci[, 2]),
+    p.value   = ct[, 4]
+  )
+}
+
+main_tab <- cluster_tab(m_main, model_df)
+
+main_tab |>
+  mutate(across(where(is.numeric), \(x) round(x, 3))) |>
+  kable(caption = "Rate ratios vs. Northeast (state-clustered SEs)")
+
+# Helpers for the text below
+rr_text <- function(tab, term) {
+  r <- tab |> filter(term == !!term)
+  sprintf("%.2f (95%% CI %.2f to %.2f)", r$estimate, r$conf.low, r$conf.high)
+}
+pct_text <- function(tab, term) {
+  r <- tab |> filter(term == !!term)
+  sprintf("%+.0f%%", (r$estimate - 1) * 100)
+}
+dir_text <- function(tab, term) {
+  r <- tab |> filter(term == !!term)
+  if (r$p.value >= 0.05) "not clearly different from"
+  else if (r$estimate > 1) "significantly higher than"
+  else "significantly lower than"
+}
+```
+
+Because the outcome is on the log scale, each exponentiated coefficient is a **rate ratio**: a value of 1.20 means a 20% higher rate than the Northeast, holding year fixed. With state-clustered standard errors, the model shows that, compared with the Northeast, the firearm death rate is **`r dir_text(main_tab, "regionMidwest")`** in the Midwest (ratio `r rr_text(main_tab, "regionMidwest")`, about `r pct_text(main_tab, "regionMidwest")`), **`r dir_text(main_tab, "regionSouth")`** in the South (ratio `r rr_text(main_tab, "regionSouth")`, about `r pct_text(main_tab, "regionSouth")`), and **`r dir_text(main_tab, "regionWest")`** in the West (ratio `r rr_text(main_tab, "regionWest")`, about `r pct_text(main_tab, "regionWest")`). The year term is `r rr_text(main_tab, "Year")` per year, meaning the average state rate changed by about `r pct_text(main_tab, "Year")` for each additional year.
+
+The chunk below shows the same region effects in a plot, which makes it easier to compare the regions.
+
+```{r}
+#| label: coefplot
+main_tab |>
+  filter(str_detect(term, "^region")) |>
+  mutate(term = str_remove(term, "^region")) |>
+  ggplot(aes(estimate, fct_rev(factor(term, levels = c("Midwest", "South", "West"))))) +
+  geom_vline(xintercept = 1, linetype = 2) +
+  geom_pointrange(aes(xmin = conf.low, xmax = conf.high)) +
+  labs(x = "Rate ratio vs. Northeast", y = NULL,
+       title = "Firearm death rate by region (state-clustered 95% CI)")
+```
+
+The dashed line at 1 marks "no difference from the Northeast". Intervals that stay on one side of the line indicate a difference that is unlikely to be due to chance alone. The width of each interval reflects that the effective sample size is the number of states in each region, not the number of state-years.
+
+### Model fit and diagnostics
+
+I also check the model's fit and residuals. The chunk prints the R-squared and number of clusters and draws the standard residual plots.
+
+```{r}
+#| label: diag
+cat("R-squared:", round(summary(m_main)$r.squared, 3), "\n")
+cat("Number of state clusters:", n_distinct(model_df$Location), "\n")
+
+par(mfrow = c(1, 2))
+plot(m_main, which = 1:2)
+```
+
+The R-squared of `r round(summary(m_main)$r.squared, 2)` shows how much of the variation in log rates is explained by region and year together. In the residual plots, I look for a roughly flat line (left) and points near the diagonal (right). A few unusual states at the tails are expected, since region does not capture state-specific factors.
+
+## Step 4. Sensitivity analyses
+
+I check whether the main result depends on two choices:
+
+1. **Population weighting.** The main model treats every state equally, so small states count as much as large ones. The data have deaths and rates, so I back out an approximate population as `Deaths. / Death.Rate * 100,000` and use it as a weight. This is only an approximation if the rate is age-adjusted, but it is proportional to state size, which is what a weight needs.
+2. **Excluding 2005.** 2005 is the only year before 2014, and it is separated from the others by an eight-year gap, so I drop it and refit the model.
+
+```{r}
+#| label: sensitivity
+# (1) Population-weighted model
+w_df <- model_df |> mutate(pop_est = Deaths. / Death.Rate * 1e5)
+m_w <- lm(log(Death.Rate) ~ region + Year, data = w_df, weights = pop_est)
+tab_w <- cluster_tab(m_w, w_df)
+
+# (2) Excluding 2005
+df_no2005 <- model_df |> filter(Year != 2005)
+m_no2005 <- lm(log(Death.Rate) ~ region + Year, data = df_no2005)
+tab_no2005 <- cluster_tab(m_no2005, df_no2005)
+
+comparison <- bind_rows(
+  main_tab   |> mutate(model = "Main"),
+  tab_w      |> mutate(model = "Population-weighted"),
+  tab_no2005 |> mutate(model = "Excluding 2005")
+) |>
+  filter(str_detect(term, "^region")) |>
+  mutate(term = str_remove(term, "^region"),
+         estimate = round(estimate, 3),
+         ci = sprintf("%.2f to %.2f", conf.low, conf.high)) |>
+  select(model, region = term, rate_ratio = estimate, ci, p.value) |>
+  mutate(p.value = round(p.value, 3))
+
+kable(comparison, caption = "Region rate ratios (vs. Northeast) under different specifications")
+```
+
+The table puts the region rate ratios from the three specifications side by side. In the population-weighted model, the ratios are Midwest `r rr_text(tab_w, "regionMidwest")`, South `r rr_text(tab_w, "regionSouth")`, and West `r rr_text(tab_w, "regionWest")`. When 2005 is excluded, they are Midwest `r rr_text(tab_no2005, "regionMidwest")`, South `r rr_text(tab_no2005, "regionSouth")`, and West `r rr_text(tab_no2005, "regionWest")`. If these are close to the main estimates (Midwest `r rr_text(main_tab, "regionMidwest")`, South `r rr_text(main_tab, "regionSouth")`, West `r rr_text(main_tab, "regionWest")`), the conclusions do not depend on how states are weighted or on the early 2005 observations.
+
+## Conclusions
+
+Across `r n_distinct(model_df$Location)` states and DC, firearm death rates differ clearly by Census region. The region with the highest average rate is the **`r hi_region`** and the region with the lowest is the **`r lo_region`**. Compared with the Northeast, the model estimates a rate ratio of `r rr_text(main_tab, "regionMidwest")` for the Midwest, `r rr_text(main_tab, "regionSouth")` for the South and `r rr_text(main_tab, "regionWest")` for the West, using standard errors clustered by state. The sensitivity analyses above show whether these estimates change when states are weighted by population or when 2005 is excluded.
+
+### Limitations
+
+Region is a coarse grouping, and there is a lot of variation between states inside each region, so the regional differences should not be applied to individual states. The data only cover 12 years with a gap between 2005 and 2014, and the model assumes a linear time trend. The rate may be age-adjusted, which would make the population-weighting approximation rough. The analysis is ecological and observational: it describes differences between places and does not show why they exist (for example gun laws, ownership, or demographics). With only four regions and 51 clusters, cluster-robust standard errors may also be somewhat too small.
+
+## Reference
+
+Degli Esposti, M., et al. (2022). County-level firearm mortality in the United States.
