@@ -494,7 +494,6 @@ tidy_irr <- function(m) {
     mutate(across(where(is.numeric), \(x) round(x, 3)))
 }
 
-# Helpers used in the text below
 irr_text <- function(m, lvl) {
   r <- tidy(m, conf.int = TRUE, exponentiate = TRUE) |>
     filter(term == paste0("water_type", lvl))
