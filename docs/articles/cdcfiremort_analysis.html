@@ -616,8 +616,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 </table>
 </div>
 <div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Helpers for the text below</span></span>
-<span><span class="va">rr_text</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">tab</span>, <span class="va">term</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="va">rr_text</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">tab</span>, <span class="va">term</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">r</span> <span class="op">&lt;-</span> <span class="va">tab</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">term</span> <span class="op">==</span> <span class="op">!</span><span class="op">!</span><span class="va">term</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%.2f (95%% CI %.2f to %.2f)"</span>, <span class="va">r</span><span class="op">$</span><span class="va">estimate</span>, <span class="va">r</span><span class="op">$</span><span class="va">conf.low</span>, <span class="va">r</span><span class="op">$</span><span class="va">conf.high</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>

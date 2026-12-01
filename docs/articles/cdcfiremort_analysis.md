@@ -360,7 +360,6 @@ Rate ratios vs. Northeast (state-clustered SEs) {.table .caption-top}
 
 ``` r
 
-# Helpers for the text below
 rr_text <- function(tab, term) {
   r <- tab |> filter(term == !!term)
   sprintf("%.2f (95%% CI %.2f to %.2f)", r$estimate, r$conf.low, r$conf.high)
