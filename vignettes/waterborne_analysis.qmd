@@ -1,6 +1,7 @@
 ---
 title: "Vignette 1: CDC Waterborne Disease Outbreaks"
 subtitle: "Water system type and the number of illnesses per drinking-water outbreak"
+bibliography: ref.bib
 format:
   html:
     toc: true
@@ -13,14 +14,11 @@ execute:
 
 ## Research question
 
-Motivated by Craun et al. (2010), I ask: **how does the type of water system involved in a drinking-water outbreak (community vs. individual/private vs. other) relate to the number of people who become ill per outbreak?**
+Motivated by [@craun_causes_2010], I ask: **how does the type of water system involved in a drinking-water outbreak (community vs. individual/private vs. other) relate to the number of people who become ill per outbreak?**
 
-| Element | Plan |
-|---------------------|---------------------------------------------------|
-| Unit of analysis | One reported outbreak (one record) |
-| Population | `primary_mode == "Water"`, then `water_exposure == "Drinking water"` exactly |
-| Exposure | `water_type` (reference = Community) |
-| Outcome | `illnesses`, a right-skewed count |
+The unit of analysis is one reported outbreak. I restrict the data to outbreaks whose primary transmission mode is water and whose exposure is exactly "drinking water". The exposure is `water_type` (reference level: Community) and the outcome is `illnesses`, a right-skewed count.
+
+We start by loading the packages. `MASS` provides the negative binomial model, `broom` turns model output into tidy tables, and `lubridate` helps with dates.
 
 ```{r}
 #| label: setup
@@ -30,15 +28,14 @@ library(MASS)      # glm.nb
 library(broom)
 library(knitr)
 
-# MASS masks dplyr::select, restore it
+# MASS masks dplyr::select, so restore it
 select <- dplyr::select
 theme_set(theme_minimal(base_size = 12))
 ```
 
-## Step 1. Load data and tidy
+## Step 1. Load and tidy the data
 
-The raw data are a list of text records whose fields vary from record to record.
-The data are loaded from `../data/waterborne.rda` (this file lives in `finalproject/vignettes/`).
+The raw CDC data are stored as a list of text records, and the fields available differ from record to record. The code below loads the file, then converts every record into one row of a data frame. Fields missing from a record become `NA`, and empty strings are also set to `NA`.
 
 ```{r}
 #| label: load-data
@@ -64,6 +61,8 @@ raw_df <- raw_df |>
 glimpse(raw_df)
 ```
 
+All columns are still text at this point. Next I convert `illnesses`, `year` and `month` to numbers and build a `Date` variable from `year` and `month`. When the month is missing, I use January so that the date can still be created.
+
 ```{r}
 #| label: types
 all_df <- raw_df |>
@@ -73,11 +72,13 @@ all_df <- raw_df |>
     month     = suppressWarnings(as.integer(month)),
     Date      = make_date(year, coalesce(month, 1L), 1L)
   )
-
-cat("Total records:", nrow(all_df), "\n")
 ```
 
+The dataset contains **`r format(nrow(all_df), big.mark = ",")`** outbreak records covering the years `r min(all_df$year, na.rm = TRUE)` to `r max(all_df$year, na.rm = TRUE)`, and all transmission modes. The next chunk narrows it down to the population of interest.
+
 ### Cohort selection
+
+I keep only outbreaks with `primary_mode == "Water"`, and then only those whose `water_exposure` is exactly "Drinking water". Records that list drinking water together with another exposure are excluded, so that the exposure is clearly drinking water.
 
 ```{r}
 #| label: filter
@@ -90,7 +91,11 @@ tibble(
 ) |> kable(caption = "Sample flow")
 ```
 
+Of all records, `r format(nrow(water_df), big.mark = ",")` are water-borne outbreaks, and `r format(nrow(drink_df), big.mark = ",")` of these have drinking water as the only exposure.
+
 ### Recode `water_type` and Census region
+
+The exposure variable has many raw labels. I collapse them into four groups: Community (the reference), Individual/Private, Non-community public systems (transient and non-transient), and Other (CDC "Other", commercially bottled and bulk water). Records coded "Unknown" or with several types separated by ";" get their own labels so that I can exclude them from the main analysis and use them in the sensitivity analysis. I also map each `state` to a Census region, so that region can be used as a covariate. Multistate outbreaks and territories cannot be mapped and become `NA`.
 
 ```{r}
 #| label: recode
@@ -120,11 +125,14 @@ drink_df <- drink_df |>
 
 drink_df |>
   count(water_type_raw, name = "n") |>
-  kable(caption = "Raw water-type coding within drinking-water outbreaks")
+  kable(caption = "Water-type coding within drinking-water outbreaks")
 
-cat("Records with no Census region (multistate/territory/other):",
-    sum(is.na(drink_df$region)), "\n")
+n_no_region <- sum(is.na(drink_df$region))
 ```
+
+The table above shows how many outbreaks fall into each water-type group, including the excluded "Unknown" and "Multiple" groups. In total, `r n_no_region` drinking-water outbreaks have no Census region (multistate outbreaks, territories, or missing state). They stay in the unadjusted models but drop out of the region-adjusted model.
+
+Now I build the two analysis datasets. The **primary** set drops "Unknown", "Multiple" and missing types. The **sensitivity** set keeps "Unknown" as its own level and puts multi-type records into "Other".
 
 ```{r}
 #| label: analysis-sets
@@ -146,16 +154,18 @@ sens_df <- drink_df |>
     water_type = factor(water_type, levels = c(lv, "Unknown"))
   )
 
-cat("Primary analysis N =", nrow(primary_df), "\n")
-cat("Sensitivity analysis N =", nrow(sens_df), "\n")
-cat("Primary records with missing illnesses:", sum(is.na(primary_df$illnesses)), "\n")
+n_missing_ill <- sum(is.na(primary_df$illnesses))
 ```
+
+The primary analysis has **N = `r format(nrow(primary_df), big.mark = ",")`** outbreaks, and the sensitivity analysis has N = `r format(nrow(sens_df), big.mark = ",")`. Among the primary outbreaks, `r n_missing_ill` have a missing number of illnesses and are left out of the models.
 
 ## Step 2. Descriptive statistics
 
+I first summarize how many outbreaks and how many illnesses occur in each type of water system. Because the outcome is heavily skewed, the median and IQR describe a "typical" outbreak better than the mean.
+
 ```{r}
 #| label: desc-type
-primary_df |>
+type_summary <- primary_df |>
   group_by(water_type) |>
   summarise(
     outbreaks = n(),
@@ -165,9 +175,18 @@ primary_df |>
     mean      = round(mean(illnesses, na.rm = TRUE), 1),
     max       = max(illnesses, na.rm = TRUE),
     .groups   = "drop"
-  ) |>
-  kable(caption = "Outbreaks and illnesses by water type")
+  )
+
+kable(type_summary, caption = "Outbreaks and illnesses by water type")
+
+top_n_type   <- type_summary$water_type[which.max(type_summary$outbreaks)]
+top_med_type <- type_summary$water_type[which.max(type_summary$median)]
+low_med_type <- type_summary$water_type[which.min(type_summary$median)]
 ```
+
+Most outbreaks involve **`r top_n_type`** systems. The typical outbreak is largest in **`r top_med_type`** systems (median `r type_summary$median[type_summary$water_type == top_med_type]` ill) and smallest in **`r low_med_type`** systems (median `r type_summary$median[type_summary$water_type == low_med_type]` ill). In every group the mean is above the median, which already points to a few very large outbreaks.
+
+Next I look at how outbreaks are spread across time and space.
 
 ```{r}
 #| label: desc-year-region
@@ -183,6 +202,10 @@ primary_df |>
   kable(caption = "Outbreaks by Census region and water type")
 ```
 
+The first table shows how the number of reported outbreaks of each type changed across decades, and the second shows the regional mix. These counts depend on what is reported as well as on what happened, so I treat them as descriptive context rather than as rates.
+
+Finally, I check the distribution of the outcome itself.
+
 ```{r}
 #| label: desc-illnesses
 summary(primary_df$illnesses)
@@ -195,9 +218,13 @@ ggplot(primary_df, aes(illnesses)) +
        title = "Distribution of illnesses per outbreak")
 ```
 
+The median outbreak makes `r median(primary_df$illnesses, na.rm = TRUE)` people ill, while the largest makes `r format(max(primary_df$illnesses, na.rm = TRUE), big.mark = ",")` ill. The 99th percentile is `r round(quantile(primary_df$illnesses, .99, na.rm = TRUE))`. This long right tail is why I use a log scale in the plots and a negative binomial model (which handles overdispersed counts) instead of ordinary least squares on the raw counts.
+
 ## Step 3. Visualization
 
 ### Time trends
+
+The first plot shows the number of reported outbreaks per year for each water type. The second shows the median number ill per outbreak over time, on a log scale, with a smooth trend line.
 
 ```{r}
 #| label: trend
@@ -217,9 +244,15 @@ primary_df |>
   scale_y_log10() +
   labs(x = "Year", y = "Median number ill (log10)", colour = "Water type",
        title = "Median illnesses per outbreak over time")
+
+peak_year <- primary_df |> count(year) |> slice_max(n, n = 1, with_ties = FALSE)
 ```
 
+The most outbreaks in a single year were reported in **`r peak_year$year`** (`r peak_year$n` outbreaks). Because the number of reports changes over time, I include year as a covariate in the adjusted regression below.
+
 ### Illnesses by water type
+
+The boxplot compares the whole distribution of illnesses across water types. The y-axis is on a log scale, and outbreaks with zero illnesses cannot be shown on it.
 
 ```{r}
 #| label: boxplot
@@ -232,21 +265,27 @@ primary_df |>
        title = "Illnesses per outbreak by water system type")
 ```
 
+Each box shows the middle 50% of outbreaks and the line inside is the median. Boxes that sit higher indicate larger typical outbreaks, and the many points above the whiskers show that every water type has some very large outbreaks. The overlap between boxes suggests that differences between types are modest compared to the spread within each type, which the regression tests formally.
+
 ## Step 4. Regression of illnesses on water type
 
-Because `illnesses` is a right-skewed count, I fit (a) a negative binomial model and (b) a linear model on the log scale (outbreaks with zero illnesses are dropped from the log model). Community systems are the reference.
+Because `illnesses` is a right-skewed count, I fit three models, all with Community as the reference group:
+
+1. a **negative binomial** model with only water type (unadjusted);
+2. a **log-linear** model for `log(illnesses)` (outbreaks with zero illnesses are dropped here because their log is undefined);
+3. a **negative binomial** model adjusted for Census region and calendar year (in decades since 2000).
 
 ```{r}
 #| label: models
 model_df <- primary_df |> filter(!is.na(illnesses))
 
-# (a) Negative binomial: unadjusted
+# (1) Negative binomial: unadjusted
 nb1 <- glm.nb(illnesses ~ water_type, data = model_df)
 
-# (b) Log-linear model
+# (2) Log-linear model
 lm_log <- lm(log(illnesses) ~ water_type, data = filter(model_df, illnesses > 0))
 
-# (c) Region- and time-adjusted negative binomial (records with a mapped region)
+# (3) Region- and time-adjusted negative binomial (records with a mapped region)
 adj_df <- model_df |> filter(!is.na(region))
 nb2 <- glm.nb(illnesses ~ water_type + region + I((year - 2000) / 10), data = adj_df)
 
@@ -254,38 +293,62 @@ tidy_irr <- function(m) {
   tidy(m, conf.int = TRUE, exponentiate = TRUE) |>
     mutate(across(where(is.numeric), \(x) round(x, 3)))
 }
+
+# Helpers used in the text below
+irr_text <- function(m, lvl) {
+  r <- tidy(m, conf.int = TRUE, exponentiate = TRUE) |>
+    filter(term == paste0("water_type", lvl))
+  sprintf("%.2f (95%% CI %.2f to %.2f)", r$estimate, r$conf.low, r$conf.high)
+}
+dir_text <- function(m, lvl) {
+  r <- tidy(m) |> filter(term == paste0("water_type", lvl))
+  if (r$p.value >= 0.05) "not clearly different from"
+  else if (r$estimate > 0) "significantly higher than"
+  else "significantly lower than"
+}
 ```
+
+For the negative binomial model, exponentiated coefficients are **ratios of mean illnesses** relative to Community systems: a value of 1 means no difference, above 1 means larger outbreaks. For the log-linear model they are ratios of geometric means.
 
 ```{r}
 #| label: nb-unadj
 tidy_irr(nb1) |> kable(caption = "Negative binomial (unadjusted): ratio of mean illnesses vs. Community")
 ```
 
+In the unadjusted model, compared with Community systems, the mean number ill is **`r dir_text(nb1, "Individual/Private")`** for Individual/Private systems (ratio `r irr_text(nb1, "Individual/Private")`), **`r dir_text(nb1, "Non-community public")`** for Non-community public systems (ratio `r irr_text(nb1, "Non-community public")`), and **`r dir_text(nb1, "Other")`** for Other systems (ratio `r irr_text(nb1, "Other")`).
+
 ```{r}
 #| label: nb-adj
 tidy_irr(nb2) |> kable(caption = "Negative binomial adjusted for region and year")
 ```
+
+After adjusting for region and year, the ratios are: Individual/Private `r irr_text(nb2, "Individual/Private")`, Non-community public `r irr_text(nb2, "Non-community public")`, and Other `r irr_text(nb2, "Other")`. Comparing these with the unadjusted ratios shows how much of the crude difference is explained by where and when outbreaks occurred. The adjusted model uses `r nrow(adj_df)` outbreaks, because `r nrow(model_df) - nrow(adj_df)` records without a Census region are dropped.
 
 ```{r}
 #| label: lm-log
 tidy_irr(lm_log) |> kable(caption = "Log-linear model: ratio of geometric mean illnesses vs. Community")
 ```
 
-### Model comparison and diagnostics
+The log-linear model gives a second view that is less affected by the very large outbreaks. Its ratios for Individual/Private (`r irr_text(lm_log, "Individual/Private")`), Non-community public (`r irr_text(lm_log, "Non-community public")`) and Other (`r irr_text(lm_log, "Other")`) describe the typical outbreak rather than the mean.
+
+### Model diagnostics
+
+The chunk below prints the negative binomial dispersion parameter and AIC, and draws the standard residual plots for the log-linear model.
 
 ```{r}
 #| label: diag
-cat("Records dropped from region-adjusted model:",
-    nrow(model_df) - nrow(adj_df), "\n")
 cat("NB theta (unadjusted):", round(nb1$theta, 3), "\n")
-
 AIC(nb1)
 
 par(mfrow = c(1, 2))
 plot(lm_log, which = 1:2)
 ```
 
+A small theta (`r round(nb1$theta, 2)`) confirms strong overdispersion, so the negative binomial is more appropriate than a Poisson model. In the residual plots, I look for a roughly flat residual line (left) and points close to the diagonal (right). Departures in the tails are expected given the very large outbreaks.
+
 ### Coefficient plot
+
+To compare the estimates at a glance, the plot below shows the ratios and confidence intervals from the unadjusted and adjusted negative binomial models. The dashed line at 1 marks "no difference from Community systems".
 
 ```{r}
 #| label: coefplot
@@ -304,9 +367,11 @@ bind_rows(
        title = "Association between water type and illnesses per outbreak")
 ```
 
+Intervals that do not cross the dashed line indicate a difference from Community systems that is unlikely to be due to chance alone. Wide intervals, especially for the smaller groups, show that these estimates are less precise.
+
 ### Sensitivity analysis
 
-Keeps "Unknown" as its own level and assigns multi-type records to "Other".
+Finally, I repeat the unadjusted negative binomial model with "Unknown" as its own level and multi-type records included in "Other". If the conclusions stay the same, they do not depend on how I handled the uncertain records.
 
 ```{r}
 #| label: sensitivity
@@ -314,10 +379,17 @@ nb_sens <- glm.nb(illnesses ~ water_type, data = filter(sens_df, !is.na(illnesse
 tidy_irr(nb_sens) |> kable(caption = "Sensitivity analysis: negative binomial")
 ```
 
-## Limitations
+In this version, the ratios are Individual/Private `r irr_text(nb_sens, "Individual/Private")`, Non-community public `r irr_text(nb_sens, "Non-community public")`, and Other `r irr_text(nb_sens, "Other")`, compared with `r irr_text(nb1, "Other")` for Other in the primary analysis. Similar values mean that the results are robust to the handling of unknown and multi-type records.
 
-These are *reported* outbreaks, not all outbreaks that occurred, and reporting practices differ by water system type, state and era. Outbreaks with unknown or multiple water types are excluded from the primary analysis, and the associations are observational.
+## Conclusions
+
+Among `r format(nrow(model_df), big.mark = ",")` reported drinking-water outbreaks, the number of people ill is very right-skewed: most outbreaks are small and a few are very large. Relative to Community water systems, outbreaks linked to Individual/Private systems have a mean size that is `r dir_text(nb1, "Individual/Private")` Community systems in the unadjusted model (ratio `r irr_text(nb1, "Individual/Private")`), and `r dir_text(nb2, "Individual/Private")` Community systems after adjusting for region and year (ratio `r irr_text(nb2, "Individual/Private")`). Non-community public and Other systems can be read the same way from the tables above.
+
+### Limitations
+
+These are *reported* outbreaks, not all outbreaks that occurred, and reporting practices differ by water system type, state and era. For example, an outbreak at a private well affecting a single household may be less likely to be detected and reported than one in a large community system. Outbreaks with unknown or multiple water types are excluded from the primary analysis. The associations are observational and should not be read as causal effects of the water system type.
 
 ## Reference
 
-Craun, G. F., et al. (2010). Causes of outbreaks associated with drinking water in the United States from 1971 to 2006. *Clinical Microbiology Reviews*.
+
+
