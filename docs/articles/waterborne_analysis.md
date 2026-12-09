@@ -2,10 +2,26 @@
 
 ## Research question
 
-Motivated by ([Craun et al. 2010](#ref-craun_causes_2010)), I want to
-explore **how does the type of water system involved in a drinking-water
+**How does the type of water system involved in a drinking-water
 outbreak (community vs. individual/private vs. other) relate to the
 number of people who become ill per outbreak?**
+
+Waterborne disease outbreaks remain a public health concern in the
+United States, and Craun et al. ([2010](#ref-craun_causes_2010)) showed
+that their causes and contributing deficiencies vary across water system
+types. Less is known, however, about whether the *size* of an outbreak,
+measured by the number of people who become ill, also differs by the
+type of water system involved. In this vignette, I use 1,175 reported
+drinking-water outbreaks to compare outbreak size across Community,
+Non-community public, Individual/Private, and Other water systems.
+Because outbreak size is a highly right-skewed count, I fit negative
+binomial regression models, first unadjusted and then adjusted for
+region and year. Relative to Community systems, outbreaks linked to
+Individual/Private systems had a significantly lower mean size, both in
+the unadjusted model (ratio 0.03, 95% CI 0.02 to 0.04) and after
+adjusting for region and year (ratio 0.49, 95% CI 0.33 to 0.75). These
+results are observational and based on reported outbreaks only, so they
+describe associations rather than causal effects.
 
 The unit of analysis is one reported outbreak. I restrict the data to
 outbreaks whose primary transmission mode is water and whose exposure is

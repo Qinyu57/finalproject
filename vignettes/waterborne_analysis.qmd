@@ -5,7 +5,7 @@ bibliography: ref.bib
 format:
   html:
     toc: true
-    code-fold: show
+    code-fold: true
     embed-resources: true
 execute:
   warning: false
@@ -14,7 +14,9 @@ execute:
 
 ## Research question
 
-Motivated by [@craun_causes_2010], I want to explore **how does the type of water system involved in a drinking-water outbreak (community vs. individual/private vs. other) relate to the number of people who become ill per outbreak?**
+**How does the type of water system involved in a drinking-water outbreak (community vs. individual/private vs. other) relate to the number of people who become ill per outbreak?**
+
+Waterborne disease outbreaks remain a public health concern in the United States, and @craun_causes_2010 showed that their causes and contributing deficiencies vary across water system types. Less is known, however, about whether the *size* of an outbreak, measured by the number of people who become ill, also differs by the type of water system involved. In this vignette, I use 1,175 reported drinking-water outbreaks to compare outbreak size across Community, Non-community public, Individual/Private, and Other water systems. Because outbreak size is a highly right-skewed count, I fit negative binomial regression models, first unadjusted and then adjusted for region and year. Relative to Community systems, outbreaks linked to Individual/Private systems had a significantly lower mean size, both in the unadjusted model (ratio 0.03, 95% CI 0.02 to 0.04) and after adjusting for region and year (ratio 0.49, 95% CI 0.33 to 0.75). These results are observational and based on reported outbreaks only, so they describe associations rather than causal effects.
 
 The unit of analysis is one reported outbreak. I restrict the data to outbreaks whose primary transmission mode is water and whose exposure is exactly "drinking water". The exposure is `water_type` (reference level: Community) and the outcome is `illnesses`, a right-skewed count.
 
@@ -271,9 +273,9 @@ Each box shows the middle 50% of outbreaks and the line inside is the median. Bo
 
 Because `illnesses` is a right-skewed count, I fit three models, all with Community as the reference group:
 
-1. a **negative binomial** model with only water type (unadjusted);
-2. a **log-linear** model for `log(illnesses)` (outbreaks with zero illnesses are dropped here because their log is undefined);
-3. a **negative binomial** model adjusted for Census region and calendar year (in decades since 2000).
+1.  a **negative binomial** model with only water type (unadjusted);
+2.  a **log-linear** model for `log(illnesses)` (outbreaks with zero illnesses are dropped here because their log is undefined);
+3.  a **negative binomial** model adjusted for Census region and calendar year (in decades since 2000).
 
 ```{r}
 #| label: models
@@ -389,6 +391,3 @@ Among `r format(nrow(model_df), big.mark = ",")` reported drinking-water outbrea
 These are *reported* outbreaks, not all outbreaks that occurred, and reporting practices differ by water system type, state and era. For example, an outbreak at a private well affecting a single household may be less likely to be detected and reported than one in a large community system. Outbreaks with unknown or multiple water types are excluded from the primary analysis. The associations are observational and should not be read as causal effects of the water system type.
 
 ## Reference
-
-
-

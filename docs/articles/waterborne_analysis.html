@@ -71,11 +71,12 @@
 
     <section class="level2"><h2 id="research-question">Research question<a class="anchor" aria-label="anchor" href="#research-question"></a>
 </h2>
-<p>Motivated by <span class="citation" data-cites="craun_causes_2010">(<a href="#ref-craun_causes_2010" role="doc-biblioref">Craun et al. 2010</a>)</span>, I want to explore <strong>how does the type of water system involved in a drinking-water outbreak (community vs. individual/private vs. other) relate to the number of people who become ill per outbreak?</strong></p>
+<p><strong>How does the type of water system involved in a drinking-water outbreak (community vs. individual/private vs. other) relate to the number of people who become ill per outbreak?</strong></p>
+<p>Waterborne disease outbreaks remain a public health concern in the United States, and <span class="citation" data-cites="craun_causes_2010">Craun et al. (<a href="#ref-craun_causes_2010" role="doc-biblioref">2010</a>)</span> showed that their causes and contributing deficiencies vary across water system types. Less is known, however, about whether the <em>size</em> of an outbreak, measured by the number of people who become ill, also differs by the type of water system involved. In this vignette, I use 1,175 reported drinking-water outbreaks to compare outbreak size across Community, Non-community public, Individual/Private, and Other water systems. Because outbreak size is a highly right-skewed count, I fit negative binomial regression models, first unadjusted and then adjusted for region and year. Relative to Community systems, outbreaks linked to Individual/Private systems had a significantly lower mean size, both in the unadjusted model (ratio 0.03, 95% CI 0.02 to 0.04) and after adjusting for region and year (ratio 0.49, 95% CI 0.33 to 0.75). These results are observational and based on reported outbreaks only, so they describe associations rather than causal effects.</p>
 <p>The unit of analysis is one reported outbreak. I restrict the data to outbreaks whose primary transmission mode is water and whose exposure is exactly “drinking water”. The exposure is <code>water_type</code> (reference level: Community) and the outcome is <code>illnesses</code>, a right-skewed count.</p>
 <p>We start by loading the packages. <code>MASS</code> provides the negative binomial model, <code>broom</code> turns model output into tidy tables, and <code>lubridate</code> helps with dates.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org" class="external-link">tidyverse</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://lubridate.tidyverse.org" class="external-link">lubridate</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="http://www.stats.ox.ac.uk/pub/MASS4/" class="external-link">MASS</a></span><span class="op">)</span>      <span class="co"># glm.nb</span></span>
@@ -91,7 +92,7 @@
 </h2>
 <p>The raw CDC data are stored as a list of text records, and the fields available differ from record to record. The code below loads the file, then converts every record into one row of a data frame. Fields missing from a record become <code>NA</code>, and empty strings are also set to <code>NA</code>.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># The .qmd sits in `finalproject/vignettes/`, so go up one level to reach `data/`</span></span>
 <span><span class="va">loaded</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/load.html" class="external-link">load</a></span><span class="op">(</span><span class="st">"../data/waterborne.rda"</span><span class="op">)</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">exists</a></span><span class="op">(</span><span class="st">"waterborne"</span><span class="op">)</span><span class="op">)</span> <span class="va">waterborne</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/get.html" class="external-link">get</a></span><span class="op">(</span><span class="va">loaded</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>  <span class="co"># in case the object has another name</span></span>
@@ -142,7 +143,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </div>
 <p>All columns are still text at this point. Next I convert <code>illnesses</code>, <code>year</code> and <code>month</code> to numbers and build a <code>Date</code> variable from <code>year</code> and <code>month</code>. When the month is missing, I use January so that the date can still be created.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">all_df</span> <span class="op">&lt;-</span> <span class="va">raw_df</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
 <span>    illnesses <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">illnesses</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -157,7 +158,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </h3>
 <p>I keep only outbreaks with <code>primary_mode == "Water"</code>, and then only those whose <code>water_exposure</code> is exactly “Drinking water”. Records that list drinking water together with another exposure are excluded, so that the exposure is clearly drinking water.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">water_df</span> <span class="op">&lt;-</span> <span class="va">all_df</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">primary_mode</span> <span class="op">==</span> <span class="st">"Water"</span><span class="op">)</span></span>
 <span><span class="va">drink_df</span> <span class="op">&lt;-</span> <span class="va">water_df</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">water_exposure</span> <span class="op">==</span> <span class="st">"Drinking water"</span><span class="op">)</span></span>
 <span></span>
@@ -194,7 +195,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </h3>
 <p>The exposure variable has many raw labels. I collapse them into four groups: Community (the reference), Individual/Private, Non-community public systems (transient and non-transient), and Other (CDC “Other”, commercially bottled and bulk water). Records coded “Unknown” or with several types separated by “;” get their own labels so that I can exclude them from the main analysis and use them in the sensitivity analysis. I also map each <code>state</code> to a Census region, so that region can be used as a covariate. Multistate outbreaks and territories cannot be mapped and become <code>NA</code>.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Region lookup (Census regions); multistate/territories -&gt; NA</span></span>
 <span><span class="va">region_lookup</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
 <span>  state  <span class="op">=</span> <span class="va">state.name</span>,</span>
@@ -261,14 +262,14 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </tbody>
 </table>
 </div>
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n_no_region</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">drink_df</span><span class="op">$</span><span class="va">region</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details>
 </div>
 <p>The table above shows how many outbreaks fall into each water-type group, including the excluded “Unknown” and “Multiple” groups. In total, 16 drinking-water outbreaks have no Census region (multistate outbreaks, territories, or missing state). They stay in the unadjusted models but drop out of the region-adjusted model.</p>
 <p>Now I build the two analysis datasets. The <strong>primary</strong> set drops “Unknown”, “Multiple” and missing types. The <strong>sensitivity</strong> set keeps “Unknown” as its own level and puts multi-type records into “Other”.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lv</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Community"</span>, <span class="st">"Individual/Private"</span>, <span class="st">"Non-community public"</span>, <span class="st">"Other"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Primary analysis: drop Unknown, Multiple, NA</span></span>
@@ -295,7 +296,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </h2>
 <p>I first summarize how many outbreaks and how many illnesses occur in each type of water system. Because the outcome is heavily skewed, the median and IQR describe a “typical” outbreak better than the mean.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">type_summary</span> <span class="op">&lt;-</span> <span class="va">primary_df</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">water_type</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
@@ -370,7 +371,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </tbody>
 </table>
 </div>
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">top_n_type</span>   <span class="op">&lt;-</span> <span class="va">type_summary</span><span class="op">$</span><span class="va">water_type</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">type_summary</span><span class="op">$</span><span class="va">outbreaks</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">top_med_type</span> <span class="op">&lt;-</span> <span class="va">type_summary</span><span class="op">$</span><span class="va">water_type</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">type_summary</span><span class="op">$</span><span class="va">median</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">low_med_type</span> <span class="op">&lt;-</span> <span class="va">type_summary</span><span class="op">$</span><span class="va">water_type</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.min</a></span><span class="op">(</span><span class="va">type_summary</span><span class="op">$</span><span class="va">median</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
@@ -379,7 +380,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 <p>Most outbreaks involve <strong>Community</strong> systems. The typical outbreak is largest in <strong>Other</strong> systems (median 48 ill) and smallest in <strong>Individual/Private</strong> systems (median 5.5 ill). In every group the mean is above the median, which already points to a few very large outbreaks.</p>
 <p>Next I look at how outbreaks are spread across time and space.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">primary_df</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>decade <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="va">year</span> <span class="op">/</span> <span class="fl">10</span><span class="op">)</span> <span class="op">*</span> <span class="fl">10</span>, <span class="st">"s"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">decade</span>, <span class="va">water_type</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -441,7 +442,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </tbody>
 </table>
 </div>
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">primary_df</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span>region <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/coalesce.html" class="external-link">coalesce</a></span><span class="op">(</span><span class="va">region</span>, <span class="st">"Unmapped"</span><span class="op">)</span>, <span class="va">water_type</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">water_type</span>, values_from <span class="op">=</span> <span class="va">n</span>, values_fill <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -499,19 +500,19 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 <p>The first table shows how the number of reported outbreaks of each type changed across decades, and the second shows the regional mix. These counts depend on what is reported as well as on what happened, so I treat them as descriptive context rather than as rates.</p>
 <p>Finally, I check the distribution of the outcome itself.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">primary_df</span><span class="op">$</span><span class="va">illnesses</span><span class="op">)</span></span></code></pre></div>
 </details><div class="cell-output cell-output-stdout">
 <pre><code>    Min.  1st Qu.   Median     Mean  3rd Qu.     Max.
      2.0      3.0     16.0    492.7     63.5 403000.0 </code></pre>
 </div>
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">primary_df</span><span class="op">$</span><span class="va">illnesses</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">.5</span>, <span class="fl">.75</span>, <span class="fl">.9</span>, <span class="fl">.95</span>, <span class="fl">.99</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </details><div class="cell-output cell-output-stdout">
 <pre><code>   50%    75%    90%    95%    99%
   16.0   63.5  202.6  559.1 2822.4 </code></pre>
 </div>
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">primary_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">illnesses</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_histogram.html" class="external-link">geom_histogram</a></span><span class="op">(</span>bins <span class="op">=</span> <span class="fl">40</span>, fill <span class="op">=</span> <span class="st">"steelblue"</span>, colour <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_log10</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
@@ -531,7 +532,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </h3>
 <p>The first plot shows the number of reported outbreaks per year for each water type. The second shows the median number ill per outbreak over time, on a log scale, with a smooth trend line.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">primary_df</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">year</span>, <span class="va">water_type</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">year</span>, <span class="va">n</span>, colour <span class="op">=</span> <span class="va">water_type</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -544,7 +545,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </figure>
 </div>
 </div>
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">primary_df</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">year</span>, <span class="va">water_type</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>median_ill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">illnesses</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -560,7 +561,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </figure>
 </div>
 </div>
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">peak_year</span> <span class="op">&lt;-</span> <span class="va">primary_df</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">year</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html" class="external-link">slice_max</a></span><span class="op">(</span><span class="va">n</span>, n <span class="op">=</span> <span class="fl">1</span>, with_ties <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </details>
 </div>
@@ -569,7 +570,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </h3>
 <p>The boxplot compares the whole distribution of illnesses across water types. The y-axis is on a log scale, and outbreaks with zero illnesses cannot be shown on it.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">primary_df</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">illnesses</span><span class="op">)</span>, <span class="va">illnesses</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">water_type</span>, <span class="va">illnesses</span>, fill <span class="op">=</span> <span class="va">water_type</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -594,7 +595,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 <li>a <strong>negative binomial</strong> model adjusted for Census region and calendar year (in decades since 2000).</li>
 </ol>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model_df</span> <span class="op">&lt;-</span> <span class="va">primary_df</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">illnesses</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># (1) Negative binomial: unadjusted</span></span>
@@ -627,7 +628,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </div>
 <p>For the negative binomial model, exponentiated coefficients are <strong>ratios of mean illnesses</strong> relative to Community systems: a value of 1 means no difference, above 1 means larger outbreaks. For the log-linear model they are ratios of geometric means.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">tidy_irr</span><span class="op">(</span><span class="va">nb1</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>caption <span class="op">=</span> <span class="st">"Negative binomial (unadjusted): ratio of mean illnesses vs. Community"</span><span class="op">)</span></span></code></pre></div>
 </details><div class="cell-output-display">
 <table class="table caption-top" style="width:100%;">
@@ -693,7 +694,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </div>
 <p>In the unadjusted model, compared with Community systems, the mean number ill is <strong>significantly lower than</strong> for Individual/Private systems (ratio 0.03 (95% CI 0.02 to 0.04)), <strong>significantly lower than</strong> for Non-community public systems (ratio 0.05 (95% CI 0.02 to 0.11)), and <strong>significantly lower than</strong> for Other systems (ratio 0.18 (95% CI 0.14 to 0.24)).</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">tidy_irr</span><span class="op">(</span><span class="va">nb2</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>caption <span class="op">=</span> <span class="st">"Negative binomial adjusted for region and year"</span><span class="op">)</span></span></code></pre></div>
 </details><div class="cell-output-display">
 <table class="table caption-top" style="width:100%;">
@@ -795,7 +796,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </div>
 <p>After adjusting for region and year, the ratios are: Individual/Private 0.49 (95% CI 0.33 to 0.75), Non-community public 0.78 (95% CI 0.41 to 1.71), and Other 0.52 (95% CI 0.40 to 0.68). Comparing these with the unadjusted ratios shows how much of the crude difference is explained by where and when outbreaks occurred. The adjusted model uses 1162 outbreaks, because 13 records without a Census region are dropped.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">tidy_irr</span><span class="op">(</span><span class="va">lm_log</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>caption <span class="op">=</span> <span class="st">"Log-linear model: ratio of geometric mean illnesses vs. Community"</span><span class="op">)</span></span></code></pre></div>
 </details><div class="cell-output-display">
 <table class="table caption-top" style="width:100%;">
@@ -864,17 +865,17 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </h3>
 <p>The chunk below prints the negative binomial dispersion parameter and AIC, and draws the standard residual plots for the log-linear model.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"NB theta (unadjusted):"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">nb1</span><span class="op">$</span><span class="va">theta</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
 </details><div class="cell-output cell-output-stdout">
 <pre><code>NB theta (unadjusted): 0.25 </code></pre>
 </div>
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb28"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">nb1</span><span class="op">)</span></span></code></pre></div>
 </details><div class="cell-output cell-output-stdout">
 <pre><code>[1] 12981.61</code></pre>
 </div>
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb30"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lm_log</span>, which <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span></span></code></pre></div>
 </details><div class="cell-output-display">
@@ -889,7 +890,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </h3>
 <p>To compare the estimates at a glance, the plot below shows the ratios and confidence intervals from the unadjusted and adjusted negative binomial models. The dashed line at 1 marks “no difference from Community systems”.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb31"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">nb1</span>, conf.int <span class="op">=</span> <span class="cn">TRUE</span>, exponentiate <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>model <span class="op">=</span> <span class="st">"Unadjusted"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">nb2</span>, conf.int <span class="op">=</span> <span class="cn">TRUE</span>, exponentiate <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>model <span class="op">=</span> <span class="st">"Adjusted"</span><span class="op">)</span></span>
@@ -915,7 +916,7 @@ $ animal_type                  &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, N
 </h3>
 <p>Finally, I repeat the unadjusted negative binomial model with “Unknown” as its own level and multi-type records included in “Other”. If the conclusions stay the same, they do not depend on how I handled the uncertain records.</p>
 <div class="cell">
-<details open="" class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb32"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nb_sens</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/MASS/man/glm.nb.html" class="external-link">glm.nb</a></span><span class="op">(</span><span class="va">illnesses</span> <span class="op">~</span> <span class="va">water_type</span>, data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">sens_df</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">illnesses</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">tidy_irr</span><span class="op">(</span><span class="va">nb_sens</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>caption <span class="op">=</span> <span class="st">"Sensitivity analysis: negative binomial"</span><span class="op">)</span></span></code></pre></div>
 </details><div class="cell-output-display">

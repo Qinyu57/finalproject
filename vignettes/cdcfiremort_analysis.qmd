@@ -5,6 +5,8 @@ bibliography: ref.bib
 format:
   html:
     toc: true
+    code-fold: true
+    embed-resources: true
 vignette: >
   %\VignetteIndexEntry{Vignette 2: CDC Firearm Mortality}
   %\VignetteEngine{quarto::html}
@@ -13,7 +15,9 @@ vignette: >
 
 ## Research question
 
-Motivated by [@degli_esposti_county-level_2022], the research question that I want to explore is **how does US Census region relate to the state-level firearm death rate?**
+**How does US Census region relate to the state-level firearm death rate?**
+
+Firearm deaths are a major public health concern in the United States, and @degli_esposti_county-level_2022 showed that firearm mortality varies substantially across geographic areas. Less is known, however, about how much of this variation is captured by broad regional groupings, such as US Census regions, when firearm deaths are measured at the state level. In this vignette, I use state-level firearm death rates for 51 states and DC to compare rates across the Northeast, Midwest, South, and West. Because the data contain repeated yearly observations for each state, I fit a regression model with standard errors clustered by state, and I check how sensitive the results are to population weighting and to excluding 2005. The South had the highest average rate and the Northeast the lowest. Compared with the Northeast, the estimated rate ratio was 1.86 (95% CI 1.34 to 2.58) for the Midwest, 2.51 (95% CI 1.82 to 3.45) for the South, and 2.08 (95% CI 1.39 to 3.10) for the West. These results are ecological and observational, and region is a coarse grouping, so they describe differences between places rather than explain why those differences exist.
 
 The unit of analysis is a state-year. The exposure is Census region (Northeast, Midwest, South, West), with Northeast as the reference. The outcome is `Death.Rate`, the annual firearm death rate per 100,000 people, which I analyze on the log scale so that coefficients can be read as percentage differences in the rate.
 

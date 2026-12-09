@@ -71,13 +71,14 @@
 
     <section class="level2"><h2 id="research-question">Research question<a class="anchor" aria-label="anchor" href="#research-question"></a>
 </h2>
-<p>Motivated by <span class="citation" data-cites="degli_esposti_county-level_2022">(<a href="#ref-degli_esposti_county-level_2022" role="doc-biblioref">Degli Esposti et al. 2022</a>)</span>, the research question that I want to explore is <strong>how does US Census region relate to the state-level firearm death rate?</strong></p>
+<p><strong>How does US Census region relate to the state-level firearm death rate?</strong></p>
+<p>Firearm deaths are a major public health concern in the United States, and <span class="citation" data-cites="degli_esposti_county-level_2022">Degli Esposti et al. (<a href="#ref-degli_esposti_county-level_2022" role="doc-biblioref">2022</a>)</span> showed that firearm mortality varies substantially across geographic areas. Less is known, however, about how much of this variation is captured by broad regional groupings, such as US Census regions, when firearm deaths are measured at the state level. In this vignette, I use state-level firearm death rates for 51 states and DC to compare rates across the Northeast, Midwest, South, and West. Because the data contain repeated yearly observations for each state, I fit a regression model with standard errors clustered by state, and I check how sensitive the results are to population weighting and to excluding 2005. The South had the highest average rate and the Northeast the lowest. Compared with the Northeast, the estimated rate ratio was 1.86 (95% CI 1.34 to 2.58) for the Midwest, 2.51 (95% CI 1.82 to 3.45) for the South, and 2.08 (95% CI 1.39 to 3.10) for the West. These results are ecological and observational, and region is a coarse grouping, so they describe differences between places rather than explain why those differences exist.</p>
 <p>The unit of analysis is a state-year. The exposure is Census region (Northeast, Midwest, South, West), with Northeast as the reference. The outcome is <code>Death.Rate</code>, the annual firearm death rate per 100,000 people, which I analyze on the log scale so that coefficients can be read as percentage differences in the rate.</p>
 <p>We start by loading the packages. <code>sandwich</code> and <code>lmtest</code> give standard errors that are clustered by state, because the same state appears in many years and its rates are not independent.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org" class="external-link">tidyverse</a></span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output cell-output-stderr">
+</details><div class="cell-output cell-output-stderr">
 <pre><code>── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
 ✔ dplyr     1.2.1     ✔ readr     2.2.0
 ✔ forcats   1.0.1     ✔ stringr   1.6.0
@@ -89,10 +90,10 @@
 ✖ dplyr::lag()    masks stats::lag()
 ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zeileis.codeberg.page/sandwich/" class="external-link">sandwich</a></span><span class="op">)</span>  <span class="co"># clustered variance estimators</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">lmtest</span><span class="op">)</span>    <span class="co"># coeftest, coefci</span></span></code></pre></div>
-<div class="cell-output cell-output-stderr">
+</details><div class="cell-output cell-output-stderr">
 <pre><code>Loading required package: zoo
 
 Attaching package: 'zoo'
@@ -101,11 +102,12 @@ The following objects are masked from 'package:base':
 
     as.Date, as.Date.numeric</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://broom.tidymodels.org/" class="external-link">broom</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://yihui.org/knitr/" class="external-link">knitr</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/get_theme.html" class="external-link">theme_set</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">12</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</details>
 </div>
 </section><section class="level2"><h2 id="step-1--data-provenance-and-descriptive-statistics">Step 1. Data provenance and descriptive statistics<a class="anchor" aria-label="anchor" href="#step-1--data-provenance-and-descriptive-statistics"></a>
 </h2>
@@ -113,7 +115,7 @@ The following objects are masked from 'package:base':
 </h3>
 <p>The data come from CDC firearm mortality statistics by state (WONDER-style state tables). The file is loaded from the <code>data</code> folder of the project, one level above this <code>vignettes</code> folder.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Rendering runs from `finalproject/vignettes/` (so the data are in `../data/`), while running a chunk</span></span>
 <span><span class="co"># interactively in RStudio runs from the project root (so they are in `data/`). Use whichever exists.</span></span>
 <span><span class="va">data_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"../data/cdcfiremort.rda"</span>, <span class="st">"data/cdcfiremort.rda"</span><span class="op">)</span></span>
@@ -124,7 +126,7 @@ The following objects are masked from 'package:base':
 <span></span>
 <span><span class="va">raw_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html" class="external-link">as_tibble</a></span><span class="op">(</span><span class="va">cdcfiremort</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html" class="external-link">glimpse</a></span><span class="op">(</span><span class="va">raw_df</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output cell-output-stdout">
+</details><div class="cell-output cell-output-stdout">
 <pre><code>Rows: 612
 Columns: 5
 $ YEAR       &lt;int&gt; 2024, 2024, 2024, 2024, 2024, 2024, 2024, 2024, 2024, 2024,…
@@ -136,7 +138,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 </div>
 <p>The <code><a href="https://pillar.r-lib.org/reference/glimpse.html" class="external-link">glimpse()</a></code> output lists every variable and its type. The year variable may be named <code>Year</code> or <code>YEAR</code> depending on the export, so the next chunk finds it by name and renames it to <code>Year</code>. I also make sure the rate and death count are numeric.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">year_col</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">raw_df</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://stringr.tidyverse.org/reference/str_detect.html" class="external-link">str_detect</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">raw_df</span><span class="op">)</span>, <span class="fu"><a href="https://stringr.tidyverse.org/reference/modifiers.html" class="external-link">regex</a></span><span class="op">(</span><span class="st">"^year$"</span>, ignore_case <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">year_col</span><span class="op">)</span><span class="op">)</span>   <span class="co"># stop with a clear error if no year column exists</span></span>
 <span></span>
@@ -159,7 +161,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 <span>            <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">fire_df</span><span class="op">$</span><span class="va">Death.Rate</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">prov</span>, caption <span class="op">=</span> <span class="st">"Data provenance check"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
+</details><div class="cell-output-display">
 <table class="table caption-top">
 <caption>Data provenance check</caption>
 <colgroup>
@@ -204,7 +206,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 </h3>
 <p>Census region is not in the raw data, so I build it from the state name. R’s built-in <code>state.name</code> and <code>state.region</code> objects give the region of each of the 50 states, “North Central” is the old name for Midwest, and DC is assigned to the South. Any <code>Location</code> that cannot be matched, for example a national summary row, gets <code>NA</code> and is reported rather than silently dropped.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">region_lookup</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
 <span>  Location <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">state.name</span>, <span class="st">"District of Columbia"</span><span class="op">)</span>,</span>
 <span>  region   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">state.region</span><span class="op">)</span>, <span class="st">"South"</span><span class="op">)</span></span>
@@ -222,7 +224,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">Location</span>, <span class="va">region</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">region</span>, name <span class="op">=</span> <span class="st">"locations"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>caption <span class="op">=</span> <span class="st">"Number of locations per Census region"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
+</details><div class="cell-output-display">
 <table class="table caption-top">
 <caption>Number of locations per Census region</caption>
 <thead><tr class="header">
@@ -252,14 +254,15 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 </div>
 <p>There are 0 rows whose location could not be matched to a region. The table above shows how many states fall in each region; the South includes DC. These regions are the exposure for all models below. For the analysis I keep only rows with a region.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model_df</span> <span class="op">&lt;-</span> <span class="va">fire_df</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">region</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</details>
 </div>
 </section><section class="level3"><h3 id="rates-by-region">Rates by region<a class="anchor" aria-label="anchor" href="#rates-by-region"></a>
 </h3>
 <p>I first summarize the rate in each region across all state-years. Because states are the real units, I also count how many states each region has.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">region_summary</span> <span class="op">&lt;-</span> <span class="va">model_df</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">region</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
@@ -273,7 +276,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 <span>    .groups     <span class="op">=</span> <span class="st">"drop"</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">region_summary</span>, caption <span class="op">=</span> <span class="st">"Firearm death rate per 100,000 by Census region (all state-years)"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
+</details><div class="cell-output-display">
 <table class="table caption-top">
 <caption>Firearm death rate per 100,000 by Census region (all state-years)</caption>
 <thead><tr class="header">
@@ -330,19 +333,20 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 </tbody>
 </table>
 </div>
-<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hi_region</span> <span class="op">&lt;-</span> <span class="va">region_summary</span><span class="op">$</span><span class="va">region</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">region_summary</span><span class="op">$</span><span class="va">mean</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">lo_region</span> <span class="op">&lt;-</span> <span class="va">region_summary</span><span class="op">$</span><span class="va">region</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.min</a></span><span class="op">(</span><span class="va">region_summary</span><span class="op">$</span><span class="va">mean</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+</details>
 </div>
 <p>The <strong>South</strong> has the highest average firearm death rate (17.11 per 100,000) and the <strong>Northeast</strong> has the lowest (7.36 per 100,000). The standard deviation and range within each region show how much states differ from one another inside the same region, which is important context for interpreting regional averages.</p>
 <p>Next I look at how the rate changes over time, overall and by region.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model_df</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">Year</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>states <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html" class="external-link">n</a></span><span class="op">(</span><span class="op">)</span>, mean_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">Death.Rate</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>caption <span class="op">=</span> <span class="st">"Average state firearm death rate by year"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
+</details><div class="cell-output-display">
 <table class="table caption-top">
 <caption>Average state firearm death rate by year</caption>
 <thead><tr class="header">
@@ -414,13 +418,13 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 </tbody>
 </table>
 </div>
-<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model_df</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">Year</span>, <span class="va">region</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>mean_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">Death.Rate</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">region</span>, values_from <span class="op">=</span> <span class="va">mean_rate</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>caption <span class="op">=</span> <span class="st">"Average state firearm death rate by year and region"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
+</details><div class="cell-output-display">
 <table class="table caption-top">
 <caption>Average state firearm death rate by year and region</caption>
 <thead><tr class="header">
@@ -524,13 +528,13 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 </h2>
 <p>The boxplot compares the distribution of state-year rates across regions. Each point is a state-year, so each state contributes several points, and the y-axis is on a log scale to match the model.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">model_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">Death.Rate</span>, fill <span class="op">=</span> <span class="va">region</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_boxplot.html" class="external-link">geom_boxplot</a></span><span class="op">(</span>show.legend <span class="op">=</span> <span class="cn">FALSE</span>, outlier.alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_log10</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Firearm deaths per 100,000 (log10 scale)"</span>,</span>
 <span>       title <span class="op">=</span> <span class="st">"State firearm death rates by Census region"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
+</details><div class="cell-output-display">
 <div>
 <figure><p><img src="cdcfiremort_analysis_files/figure-html/boxplot-1.png" width="672"></p>
 </figure>
@@ -542,7 +546,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 </h2>
 <p>I fit a linear model of <code>log(Death.Rate)</code> on region and year, with Northeast as the reference region. Year is entered as a number, so the year coefficient is the average annual change over the observed period. Because each state contributes several rows, ordinary standard errors would be too small. I therefore use cluster-robust standard errors, clustered by state.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_main</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">Death.Rate</span><span class="op">)</span> <span class="op">~</span> <span class="va">region</span> <span class="op">+</span> <span class="va">Year</span>, data <span class="op">=</span> <span class="va">model_df</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Table with state-clustered SEs; estimates are exponentiated (ratios of rates)</span></span>
@@ -564,7 +568,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 <span><span class="va">main_tab</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/where.html" class="external-link">where</a></span><span class="op">(</span><span class="va">is.numeric</span><span class="op">)</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">x</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>caption <span class="op">=</span> <span class="st">"Rate ratios vs. Northeast (state-clustered SEs)"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
+</details><div class="cell-output-display">
 <table class="table caption-top">
 <caption>Rate ratios vs. Northeast (state-clustered SEs)</caption>
 <thead><tr class="header">
@@ -613,7 +617,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 </tbody>
 </table>
 </div>
-<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rr_text</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">tab</span>, <span class="va">term</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">r</span> <span class="op">&lt;-</span> <span class="va">tab</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">term</span> <span class="op">==</span> <span class="op">!</span><span class="op">!</span><span class="va">term</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%.2f (95%% CI %.2f to %.2f)"</span>, <span class="va">r</span><span class="op">$</span><span class="va">estimate</span>, <span class="va">r</span><span class="op">$</span><span class="va">conf.low</span>, <span class="va">r</span><span class="op">$</span><span class="va">conf.high</span><span class="op">)</span></span>
@@ -628,11 +632,12 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 <span>  <span class="kw">else</span> <span class="kw">if</span> <span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">estimate</span> <span class="op">&gt;</span> <span class="fl">1</span><span class="op">)</span> <span class="st">"significantly higher than"</span></span>
 <span>  <span class="kw">else</span> <span class="st">"significantly lower than"</span></span>
 <span><span class="op">}</span></span></code></pre></div>
+</details>
 </div>
 <p>Because the outcome is on the log scale, each exponentiated coefficient is a <strong>rate ratio</strong>: a value of 1.20 means a 20% higher rate than the Northeast, holding year fixed. With state-clustered standard errors, the model shows that, compared with the Northeast, the firearm death rate is <strong>significantly higher than</strong> in the Midwest (ratio 1.86 (95% CI 1.34 to 2.58), about +86%), <strong>significantly higher than</strong> in the South (ratio 2.51 (95% CI 1.82 to 3.45), about +151%), and <strong>significantly higher than</strong> in the West (ratio 2.08 (95% CI 1.39 to 3.10), about +108%). The year term is 1.02 (95% CI 1.02 to 1.02) per year, meaning the average state rate changed by about +2% for each additional year.</p>
 <p>The chunk below shows the same region effects in a plot, which makes it easier to compare the regions.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">main_tab</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://stringr.tidyverse.org/reference/str_detect.html" class="external-link">str_detect</a></span><span class="op">(</span><span class="va">term</span>, <span class="st">"^region"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>term <span class="op">=</span> <span class="fu"><a href="https://stringr.tidyverse.org/reference/str_remove.html" class="external-link">str_remove</a></span><span class="op">(</span><span class="va">term</span>, <span class="st">"^region"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -641,7 +646,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_linerange.html" class="external-link">geom_pointrange</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>xmin <span class="op">=</span> <span class="va">conf.low</span>, xmax <span class="op">=</span> <span class="va">conf.high</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Rate ratio vs. Northeast"</span>, y <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>       title <span class="op">=</span> <span class="st">"Firearm death rate by region (state-clustered 95% CI)"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
+</details><div class="cell-output-display">
 <div>
 <figure><p><img src="cdcfiremort_analysis_files/figure-html/coefplot-1.png" width="672"></p>
 </figure>
@@ -653,20 +658,20 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 </h3>
 <p>I also check the model’s fit and residuals. The chunk prints the R-squared and number of clusters and draws the standard residual plots.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"R-squared:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">m_main</span><span class="op">)</span><span class="op">$</span><span class="va">r.squared</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output cell-output-stdout">
+</details><div class="cell-output cell-output-stdout">
 <pre><code><span><span class="va">R</span><span class="op">-</span><span class="va">squared</span><span class="op">:</span> <span class="fl">0.451</span> </span></code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Number of state clusters:"</span>, <span class="fu"><a href="https://dplyr.tidyverse.org/reference/n_distinct.html" class="external-link">n_distinct</a></span><span class="op">(</span><span class="va">model_df</span><span class="op">$</span><span class="va">Location</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output cell-output-stdout">
+</details><div class="cell-output cell-output-stdout">
 <pre><code>Number of state clusters: 51 </code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">m_main</span>, which <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
+</details><div class="cell-output-display">
 <div>
 <figure><p><img src="cdcfiremort_analysis_files/figure-html/diag-1.png" width="672"></p>
 </figure>
@@ -684,7 +689,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 <strong>Excluding 2005.</strong> 2005 is the only year before 2014, and it is separated from the others by an eight-year gap, so I drop it and refit the model.</li>
 </ol>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
+<details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># (1) Population-weighted model</span></span>
 <span><span class="va">w_df</span> <span class="op">&lt;-</span> <span class="va">model_df</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>pop_est <span class="op">=</span> <span class="va">Deaths.</span> <span class="op">/</span> <span class="va">Death.Rate</span> <span class="op">*</span> <span class="fl">1e5</span><span class="op">)</span></span>
 <span><span class="va">m_w</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">Death.Rate</span><span class="op">)</span> <span class="op">~</span> <span class="va">region</span> <span class="op">+</span> <span class="va">Year</span>, data <span class="op">=</span> <span class="va">w_df</span>, weights <span class="op">=</span> <span class="va">pop_est</span><span class="op">)</span></span>
@@ -708,7 +713,7 @@ $ URL        &lt;chr&gt; "/nchs/state-stats/states/al.html", "/nchs/state-stats/
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>p.value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">p.value</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">comparison</span>, caption <span class="op">=</span> <span class="st">"Region rate ratios (vs. Northeast) under different specifications"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
+</details><div class="cell-output-display">
 <table class="table caption-top">
 <caption>Region rate ratios (vs. Northeast) under different specifications</caption>
 <thead><tr class="header">
